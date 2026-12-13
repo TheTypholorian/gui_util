@@ -1,20 +1,20 @@
 package net.typho.gui_util
 
+import net.typho.gui_util.resources.FontLoader
+import net.typho.gui_util.resources.ShaderLoader
+import net.typho.gui_util.text.TextBuffer
 import net.typho.rendering_util.api.GpuDataType
 import net.typho.rendering_util.api.GpuPrimitiveType
-import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.api.RenderSetup
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
+import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.QuadVertexArray
-import net.typho.gui_util.text.TextBuffer
 import net.typho.rendering_util.util.putPackedInt
-import net.typho.rendering_util.util.skipFloat
 import org.joml.Vector2ic
 import java.awt.Dimension
-import kotlin.use
 
 abstract class GuiContextImpl(
     @JvmField

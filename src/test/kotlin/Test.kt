@@ -4,11 +4,7 @@ import net.typho.rendering_util.opengl.GlContextBuilder
 import net.typho.rendering_util.util.Color
 import org.joml.Vector2i
 import org.lwjgl.glfw.GLFW.glfwTerminate
-import org.lwjgl.opengl.GL11.GL_BLEND
-import org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA
-import org.lwjgl.opengl.GL11.GL_SRC_ALPHA
-import org.lwjgl.opengl.GL11.glBlendFunc
-import org.lwjgl.opengl.GL11.glEnable
+import org.lwjgl.opengl.GL11.*
 import java.awt.Dimension
 
 fun main() {

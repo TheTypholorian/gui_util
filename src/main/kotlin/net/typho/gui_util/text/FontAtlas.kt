@@ -4,31 +4,23 @@ import net.typho.gui_util.GuiVertexFormats
 import net.typho.rendering_util.api.GpuTexture2D
 import net.typho.rendering_util.api.GpuTextureReadFormat
 import net.typho.rendering_util.api.GpuTextureStorageFormat
-import net.typho.rendering_util.api.GpuVertexFormat
 import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
 import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.QuadVertexArray
 import net.typho.rendering_util.util.putPackedInt
-import net.typho.rendering_util.util.skipFloat
 import net.typho.rendering_util.util.wrapDirectBuffer
 import org.lwjgl.stb.STBTTFontinfo
 import org.lwjgl.stb.STBTTPackContext
 import org.lwjgl.stb.STBTTPackedchar
-import org.lwjgl.stb.STBTruetype.stbtt_GetFontVMetrics
-import org.lwjgl.stb.STBTruetype.stbtt_InitFont
-import org.lwjgl.stb.STBTruetype.stbtt_PackBegin
-import org.lwjgl.stb.STBTruetype.stbtt_PackEnd
-import org.lwjgl.stb.STBTruetype.stbtt_PackFontRange
-import org.lwjgl.stb.STBTruetype.stbtt_ScaleForPixelHeight
+import org.lwjgl.stb.STBTruetype.*
 import org.lwjgl.system.MemoryUtil.memAlloc
 import org.lwjgl.system.MemoryUtil.memFree
 import java.nio.ByteBuffer
 import java.nio.file.Path
 import kotlin.io.path.readBytes
 import kotlin.math.floor
-import kotlin.text.iterator
 
 // TODO convert to interface
 class FontAtlas(

@@ -1,7 +1,7 @@
-package net.typho.gui_util
+package net.typho.gui_util.resources
 
-import net.typho.rendering_util.api.RenderContext
 import net.typho.gui_util.text.FontAtlas
+import net.typho.rendering_util.api.RenderContext
 
 class FontLoader(
     @JvmField
