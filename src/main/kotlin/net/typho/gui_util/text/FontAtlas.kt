@@ -9,7 +9,7 @@ import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
 import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.QuadVertexArray
-import net.typho.rendering_util.util.putPackedInt
+import net.typho.rendering_util.util.putColor
 import net.typho.rendering_util.util.wrapDirectBuffer
 import org.lwjgl.stb.STBTTFontinfo
 import org.lwjgl.stb.STBTTPackContext
@@ -137,33 +137,25 @@ class FontAtlas(
     }
 
     // TODO per-character coloring
-    fun createTextBuffer(text: String, tint: Color): TextBuffer {
+    @JvmOverloads
+    fun createTextBuffer(text: String, tint: Color, old: TextBuffer? = null): TextBuffer {
         val characterCount = text.count { !(it == '\n' || it == '\t') }
-        val vertexBuffer = context.createBuffer(
-            GuiVertexFormats.text * characterCount * 4,
-            GlBufferTarget.ARRAY_BUFFER,
-            GlBufferUsage.STATIC_DRAW
-        )
-        vertexBuffer.debugName { "Vertex buffer for text '$text'" }
 
-        context.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, vertexBuffer.slice()) {
-            fun vertex(
-                x: Float, y: Float,
-                u: Float, v: Float,
-                tint: Color
-            ) {
-                putFloat(x).putFloat(y)
-                putFloat(u).putFloat(v)
-                putPackedInt(tint.packedRGBA)
-            }
+        val vertexBytes = GuiVertexFormats.text * characterCount * 4
+        val vertexArray = old?.vertexArray?.reallocate(vertexBytes, characterCount * 6) ?: QuadVertexArray(context, GuiVertexFormats.text, GlBufferUsage.STATIC_DRAW, characterCount)
 
+        vertexArray.vertexBuffer.debugName { "Vertex buffer for text '$text'" }
+
+        var maxWidth = 0f
+
+        context.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, vertexArray.vertexBuffer.slice()) {
             var x = 0f
-            var y = -ascent * scale
+            var y = ascent * scale
 
             for (char in text) {
                 if (char == '\n') {
                     x = 0f
-                    y -= lineHeight
+                    y += lineHeight
                     continue
                 } else if (char == '\t') {
                     x = (floor(x / tabWidth) + 1f) * tabWidth
@@ -173,24 +165,25 @@ class FontAtlas(
                 val glyph = get(char) ?: get(0.toChar()) ?: throw IllegalArgumentException("Unsupported char '$char'")
 
                 val x0 = x + glyph.xoff()
-                val y0 = y - glyph.yoff()
+                val y0 = -(y + glyph.yoff())
                 val x1 = x + glyph.xoff2()
-                val y1 = y - glyph.yoff2()
+                val y1 = -(y + glyph.yoff2())
 
                 val u0 = glyph.x0() / width.toFloat()
                 val v0 = glyph.y0() / height.toFloat()
                 val u1 = glyph.x1() / width.toFloat()
                 val v1 = glyph.y1() / height.toFloat()
 
-                vertex(x0, y0, u0, v0, tint)
-                vertex(x1, y0, u1, v0, tint)
-                vertex(x1, y1, u1, v1, tint)
-                vertex(x0, y1, u0, v1, tint)
+                putFloat(x0).putFloat(y0).putFloat(u0).putFloat(v0).putColor(tint)
+                putFloat(x1).putFloat(y0).putFloat(u1).putFloat(v0).putColor(tint)
+                putFloat(x1).putFloat(y1).putFloat(u1).putFloat(v1).putColor(tint)
+                putFloat(x0).putFloat(y1).putFloat(u0).putFloat(v1).putColor(tint)
 
                 x += glyph.xadvance()
+                maxWidth = maxWidth.coerceAtLeast(x)
             }
         }
 
-        return TextBuffer(this, QuadVertexArray(GuiVertexFormats.text, vertexBuffer, characterCount * 6, context.quadIndexBuffer))
+        return TextBuffer(this, vertexArray, maxWidth, (text.count { it == '\n' } + 1) * lineHeight)
     }
 }

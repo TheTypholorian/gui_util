@@ -1,9 +1,15 @@
 package net.typho.gui_util
 
+import net.typho.rendering_util.api.ScissorStack
 import net.typho.rendering_util.util.Color
 import org.joml.Vector2ic
 
+/**
+ * Coordinate origin is top left, units are pixels.
+ */
 interface GuiContext {
+    val scissor: ScissorStack
+
     fun drawBox(
         minX: Float, minY: Float,
         maxX: Float, maxY: Float,
@@ -28,7 +34,7 @@ interface GuiContext {
         minX, minY, color0,
         minX, maxY, color1,
         maxX, maxY, color2,
-        maxX, minY, color3,
+        maxX, minY, color3
     )
 
     fun drawQuad(
@@ -41,7 +47,7 @@ interface GuiContext {
         x0, y0, color,
         x1, y1, color,
         x2, y2, color,
-        x3, y3, color,
+        x3, y3, color
     )
 
     /**
@@ -56,9 +62,46 @@ interface GuiContext {
 
     fun compileText(text: String): CompiledText
 
-    fun drawText(text: CompiledText, topLeft: Vector2ic, colorMultiplier: Color = Color.black)
+    fun drawText(text: TextCache, position: Vector2ic, colorMultiplier: Color = Color.black) = drawText(text.getCachedValue(this) { compileText(text.text) }, position, colorMultiplier)
+
+    fun drawText(text: CompiledText, position: Vector2ic, colorMultiplier: Color = Color.black)
+
+    fun clear(color: Color)
 
     interface CompiledText : AutoCloseable {
         val text: String
+        val width: Float
+        val height: Float
+
+        fun recompile(text: String): CompiledText
+    }
+
+    class TextCache(
+        text: String
+    ) : AutoCloseable {
+        private var lastContext: GuiContext? = null
+        private var value: CompiledText? = null
+        var text = text
+            set(value) {
+                field = value
+                this.value = this.value?.recompile(value)
+            }
+
+        @Suppress("UNCHECKED_CAST")
+        fun <T : CompiledText> getCachedValue(context: GuiContext, create: () -> T): T {
+            if (lastContext != context) {
+                lastContext = context
+                value?.close()
+                return create().also { value = it }
+            }
+
+            return value as T
+        }
+
+        override fun close() {
+            lastContext = null
+            value?.close()
+            value = null
+        }
     }
 }

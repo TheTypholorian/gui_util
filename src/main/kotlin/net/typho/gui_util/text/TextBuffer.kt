@@ -9,7 +9,11 @@ class TextBuffer(
     @JvmField
     val atlas: FontAtlas,
     @JvmField
-    val vertexArray: QuadVertexArray
+    val vertexArray: QuadVertexArray,
+    @JvmField
+    val width: Float,
+    @JvmField
+    val height: Float
 ) : AutoCloseable {
     override fun close() {
         vertexArray.close()
