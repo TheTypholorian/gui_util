@@ -20,7 +20,7 @@ open class GuiButton(
     	private set
 
     override fun onCursorMoved(x: Double, y: Double) {
-        if (bounds.contains(x, y)) {
+        if (bounds.size.contains(x, y)) {
             if (!hovered) {
                 markDirty()
             }
@@ -33,9 +33,6 @@ open class GuiButton(
 
             hovered = false
         }
-
-        markDirty()
-        text.text = Random.nextInt(33, 127).toChar().toString()
 
         super.onCursorMoved(x, y)
     }
