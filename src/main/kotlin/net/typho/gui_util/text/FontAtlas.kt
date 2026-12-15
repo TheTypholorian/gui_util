@@ -136,10 +136,14 @@ class FontAtlas(
         }
     }
 
+    @JvmOverloads
+    fun createTextBuffer(text: String, old: TextBuffer? = null) = createTextBuffer(StyledTextSupplier.Unstyled(text), old)
+
     // TODO per-character coloring
     @JvmOverloads
-    fun createTextBuffer(text: String, tint: Color, old: TextBuffer? = null): TextBuffer {
-        val characterCount = text.count { !(it == '\n' || it == '\t') }
+    fun createTextBuffer(text: StyledTextSupplier, old: TextBuffer? = null): TextBuffer {
+        val characterCount = text.characterCount
+        var lines = 1
 
         val vertexBytes = GuiVertexFormats.text * characterCount * 4
         val vertexArray = old?.vertexArray?.reallocate(vertexBytes, characterCount * 6) ?: QuadVertexArray(context, GuiVertexFormats.text, GlBufferUsage.STATIC_DRAW, characterCount)
@@ -147,43 +151,81 @@ class FontAtlas(
         vertexArray.vertexBuffer.debugName { "Vertex buffer for text '$text'" }
 
         var maxWidth = 0f
+        var index = 0
 
         context.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, vertexArray.vertexBuffer.slice()) {
-            var x = 0f
-            var y = ascent * scale
+            val visitor = object : StyledTextVisitor {
+                @JvmField
+                var x = 0f
+                @JvmField
+                var y = ascent * scale
+                @JvmField
+                var foreground: Color = Color.white
 
-            for (char in text) {
-                if (char == '\n') {
-                    x = 0f
-                    y += lineHeight
-                    continue
-                } else if (char == '\t') {
-                    x = (floor(x / tabWidth) + 1f) * tabWidth
-                    continue
+                override fun accept(text: CharSequence) {
+                    index += text.length
+
+                    if (index > characterCount) {
+                        throw IllegalArgumentException("Overflow in StyledTextSupplier character count (expected at least $index but got $characterCount)")
+                    }
+
+                    for (char in text) {
+                        val glyph = get(char) ?: get(0.toChar()) ?: throw IllegalArgumentException("Unsupported char '$char'")
+
+                        val x0 = x + glyph.xoff()
+                        val y0 = -(y + glyph.yoff())
+                        val x1 = x + glyph.xoff2()
+                        val y1 = -(y + glyph.yoff2())
+
+                        val u0 = glyph.x0() / width.toFloat()
+                        val v0 = glyph.y0() / height.toFloat()
+                        val u1 = glyph.x1() / width.toFloat()
+                        val v1 = glyph.y1() / height.toFloat()
+
+                        putFloat(x0).putFloat(y0).putFloat(u0).putFloat(v0).putColor(foreground)
+                        putFloat(x1).putFloat(y0).putFloat(u1).putFloat(v0).putColor(foreground)
+                        putFloat(x1).putFloat(y1).putFloat(u1).putFloat(v1).putColor(foreground)
+                        putFloat(x0).putFloat(y1).putFloat(u0).putFloat(v1).putColor(foreground)
+
+                        x += glyph.xadvance()
+                        maxWidth = maxWidth.coerceAtLeast(x)
+                    }
                 }
 
-                val glyph = get(char) ?: get(0.toChar()) ?: throw IllegalArgumentException("Unsupported char '$char'")
+                override fun newLine() {
+                    lines++
+                    x = 0f
+                    y += lineHeight
+                }
 
-                val x0 = x + glyph.xoff()
-                val y0 = -(y + glyph.yoff())
-                val x1 = x + glyph.xoff2()
-                val y1 = -(y + glyph.yoff2())
+                override fun tab() {
+                    x = (floor(x / tabWidth) + 1f) * tabWidth
+                }
 
-                val u0 = glyph.x0() / width.toFloat()
-                val v0 = glyph.y0() / height.toFloat()
-                val u1 = glyph.x1() / width.toFloat()
-                val v1 = glyph.y1() / height.toFloat()
+                override fun setBold(bold: Boolean) {
+                    TODO("Not yet implemented")
+                }
 
-                putFloat(x0).putFloat(y0).putFloat(u0).putFloat(v0).putColor(tint)
-                putFloat(x1).putFloat(y0).putFloat(u1).putFloat(v0).putColor(tint)
-                putFloat(x1).putFloat(y1).putFloat(u1).putFloat(v1).putColor(tint)
-                putFloat(x0).putFloat(y1).putFloat(u0).putFloat(v1).putColor(tint)
+                override fun setItalic(italic: Boolean) {
+                    TODO("Not yet implemented")
+                }
 
-                x += glyph.xadvance()
-                maxWidth = maxWidth.coerceAtLeast(x)
+                override fun setForeground(color: Color) {
+                    foreground = color
+                }
+
+                override fun setBackground(color: Color) {
+                    TODO("Not yet implemented")
+                }
             }
+
+            text.accept(visitor)
         }
 
-        return TextBuffer(this, vertexArray, maxWidth, (text.count { it == '\n' } + 1) * lineHeight)
+        if (index != characterCount) {
+            throw IllegalArgumentException("Underflow in StyledTextSupplier character count (expected $index but got $characterCount)")
+        }
+
+        return TextBuffer(this, vertexArray, maxWidth, lines * lineHeight)
     }
 }

@@ -62,7 +62,7 @@ abstract class GuiContextImpl(
     fun getFont() = fonts.get("assets/gui_util/fonts/JetBrainsMono-Regular.ttf", 22f)
 
     override fun compileText(text: String): GuiContext.CompiledText {
-        return CompiledTextImpl(text, getFont().createTextBuffer(text, Color.white))
+        return CompiledTextImpl(text, getFont().createTextBuffer(text))
     }
 
     override fun drawText(
@@ -104,7 +104,7 @@ abstract class GuiContextImpl(
             buffer.close()
         }
 
-        override fun recompile(text: String) = CompiledTextImpl(text, getFont().createTextBuffer(text, Color.white, buffer))
+        override fun recompile(text: String) = CompiledTextImpl(text, getFont().createTextBuffer(text, buffer))
     }
 
     open class ToWindow(
