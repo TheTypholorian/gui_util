@@ -1,9 +1,8 @@
 package net.typho.gui_util.tree
 
 import net.typho.gui_util.GuiContext
+import net.typho.rendering_util.util.Anchor
 import net.typho.rendering_util.util.Color
-import org.joml.Vector2i
-import kotlin.random.Random
 
 open class GuiButton(
     text: String?,
@@ -19,8 +18,8 @@ open class GuiButton(
     var hovered = false
     	private set
 
-    override fun onCursorMoved(x: Double, y: Double) {
-        if (bounds.size.contains(x, y)) {
+    override fun onCursorMoved(x: Int, y: Int) {
+        if (bounds.dimensions.contains(x, y)) {
             if (!hovered) {
                 markDirty()
             }
@@ -39,7 +38,7 @@ open class GuiButton(
 
     override fun draw(context: GuiContext) {
         context.clear(if (hovered) hoveredColor else color)
-        context.drawText(text, Vector2i(0, bounds.height), textColor)
+        context.drawText(text, Anchor.MIDDLE of bounds.dimensions moves Anchor.MIDDLE, textColor)
     }
 
     override fun close() {

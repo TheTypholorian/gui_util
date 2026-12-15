@@ -6,20 +6,20 @@ import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlContextBuilder
 import net.typho.rendering_util.util.Color
-import java.awt.Dimension
-import java.awt.Rectangle
+import net.typho.rendering_util.util.GuiDimension
+import net.typho.rendering_util.util.GuiRect
 
 open class GuiWindow(
     @JvmField
     val window: GlfwWindow<out RenderContext>
 ) : GuiRoot() {
     // TODO
-    override var bounds: Rectangle
-        get() = Rectangle(window.framebufferSize)
+    override var bounds: GuiRect
+        get() = GuiRect.Size(window.framebufferSize)
         set(value) = throw UnsupportedOperationException()
     override val guiContext = GuiContextImpl.ToWindow(window)
 
-    constructor(size: Dimension, title: String) : this(
+    constructor(size: GuiDimension, title: String) : this(
         GlfwWindow.Builder(size, title)
             .depthBits(0)
             .buildOpenGL(GlContextBuilder().debug(true))
@@ -40,7 +40,7 @@ open class GuiWindow(
             onMouseButtonPressed(button, action, modifiers)
         }
         window.setCursorPosCallback { _, x, y ->
-            onCursorMoved(x, window.framebufferSize.height - y)
+            onCursorMoved(x.toInt(), window.framebufferSize.height - y.toInt())
         }
     }
 

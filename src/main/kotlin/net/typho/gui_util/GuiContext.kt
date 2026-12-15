@@ -1,8 +1,8 @@
 package net.typho.gui_util
 
+import net.typho.rendering_util.util.ElementOffset
 import net.typho.rendering_util.api.ScissorStack
 import net.typho.rendering_util.util.Color
-import org.joml.Vector2ic
 
 /**
  * Coordinate origin is top left, units are pixels.
@@ -62,9 +62,9 @@ interface GuiContext {
 
     fun compileText(text: String): CompiledText
 
-    fun drawText(text: TextCache, position: Vector2ic, colorMultiplier: Color = Color.black) = drawText(text.getCachedValue(this) { compileText(text.text) }, position, colorMultiplier)
+    fun drawText(text: TextCache, position: ElementOffset, colorMultiplier: Color = Color.black) = drawText(text.getCachedValue(this) { compileText(text.text) }, position, colorMultiplier)
 
-    fun drawText(text: CompiledText, position: Vector2ic, colorMultiplier: Color = Color.black)
+    fun drawText(text: CompiledText, position: ElementOffset, colorMultiplier: Color = Color.black)
 
     fun clear(color: Color)
 

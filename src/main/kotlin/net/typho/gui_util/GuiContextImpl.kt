@@ -7,12 +7,7 @@ import net.typho.rendering_util.api.*
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
-import net.typho.rendering_util.util.Color
-import net.typho.rendering_util.util.QuadVertexArray
-import net.typho.rendering_util.util.putColor
-import org.joml.Vector2i
-import org.joml.Vector2ic
-import java.awt.Dimension
+import net.typho.rendering_util.util.*
 
 abstract class GuiContextImpl(
     @JvmField
@@ -22,7 +17,7 @@ abstract class GuiContextImpl(
     @JvmField
     val fonts: FontLoader = FontLoader(parent)
 ) : GuiContext, AutoCloseable {
-    abstract val framebufferSize: Dimension
+    abstract val framebufferSize: GuiDimension
 
     @JvmField
     val quadPipeline = parent.createPipeline(RenderSetup(shaders.get(
@@ -51,15 +46,15 @@ abstract class GuiContextImpl(
     ) {
         val scissor = scissor.current()
         parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, quadBuffer.vertexBuffer.slice()) {
-            putFloat(x0 + scissor.x).putFloat(y0 + scissor.y).putColor(color0)
-            putFloat(x1 + scissor.x).putFloat(y1 + scissor.y).putColor(color1)
-            putFloat(x2 + scissor.x).putFloat(y2 + scissor.y).putColor(color2)
-            putFloat(x3 + scissor.x).putFloat(y3 + scissor.y).putColor(color3)
+            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putColor(color0)
+            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putColor(color1)
+            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putColor(color2)
+            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putColor(color3)
         }
         parent.createPass(quadPipeline).use { pass ->
             pass.vertexArray = quadBuffer.get()
             pass.setUniform("u_ScreenSize", framebufferSize)
-            pass.setUniform("u_Offset", Vector2i())
+            pass.setUniform("u_Offset", GuiPoint.zero)
             pass.drawIndexed(GpuPrimitiveType.TRIANGLES, quadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
         }
     }
@@ -72,14 +67,14 @@ abstract class GuiContextImpl(
 
     override fun drawText(
         text: GuiContext.CompiledText,
-        position: Vector2ic,
+        position: ElementOffset,
         colorMultiplier: Color
     ) {
         text as CompiledTextImpl
         val scissor = scissor.current()
         parent.createPass(textPipeline).use { pass ->
             pass.setUniform("u_ScreenSize", framebufferSize)
-            pass.setUniform("u_Offset", position.add(scissor.x, scissor.y, Vector2i()))
+            pass.setUniform("u_Offset", position.getOffset(Anchor.TOP_LEFT, GuiRect.Size(text.width.toInt(), text.height.toInt())) + scissor.pos)
             pass.setUniform("u_ColorMultiplier", colorMultiplier)
             text.buffer.draw(pass)
         }
@@ -118,7 +113,7 @@ abstract class GuiContextImpl(
     ) : GuiContextImpl(window.context) {
         override val scissor: ScissorStack
             get() = window.scissor!!
-        override val framebufferSize: Dimension
+        override val framebufferSize: GuiDimension
             get() = window.framebufferSize
     }
 }

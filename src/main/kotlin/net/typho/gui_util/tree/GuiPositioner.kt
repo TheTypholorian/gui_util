@@ -1,7 +1,7 @@
 package net.typho.gui_util.tree
 
-import java.awt.Rectangle
+import net.typho.rendering_util.util.GuiRect
 
 interface GuiPositioner {
-    fun getLeafPosition(leaf: GuiLeaf): Rectangle?
+    fun getLeafPosition(leaf: GuiLeaf): GuiRect?
 }

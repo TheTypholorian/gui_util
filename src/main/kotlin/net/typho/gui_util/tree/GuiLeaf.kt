@@ -1,20 +1,19 @@
 package net.typho.gui_util.tree
 
 import net.typho.gui_util.GuiContext
-import java.awt.Rectangle
+import net.typho.rendering_util.util.GuiRect
 
 abstract class GuiLeaf : AutoCloseable {
     var parent: GuiBranch? = null
     	internal set
-    private val bounds0 = Rectangle()
-    // TODO replace with immutable
+    private val bounds0 = GuiRect.MinMax()
     /**
      * Relative to parent
      */
-    open var bounds: Rectangle
+    open var bounds: GuiRect
         get() = parent?.getLeafPosition(this) ?: bounds0
         set(value) {
-            bounds0.setBounds(value)
+            bounds0.set(value)
         }
     // TODO cache?
     open val root: GuiRoot
@@ -54,8 +53,8 @@ abstract class GuiLeaf : AutoCloseable {
      * Coordinates are relative to this leaf, but input will be received for any cursor movement.
      */
     open fun onCursorMoved(
-        x: Double,
-        y: Double
+        x: Int,
+        y: Int
     ) = Unit
 
     override fun close() {

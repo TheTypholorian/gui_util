@@ -2,7 +2,7 @@ package net.typho.gui_util.tree
 
 import net.typho.gui_util.GuiContext
 import net.typho.gui_util.util.ObservableList
-import java.awt.Rectangle
+import net.typho.rendering_util.util.GuiRect
 
 abstract class GuiBranch : GuiLeaf(), GuiPositioner {
     @JvmField
@@ -38,7 +38,7 @@ abstract class GuiBranch : GuiLeaf(), GuiPositioner {
      *
      * Relative to this.
      */
-    override fun getLeafPosition(leaf: GuiLeaf): Rectangle? {
+    override fun getLeafPosition(leaf: GuiLeaf): GuiRect? {
         return null
     }
 
@@ -54,10 +54,10 @@ abstract class GuiBranch : GuiLeaf(), GuiPositioner {
         children.forEach { it.onMouseButtonPressed(button, action, modifiers) }
     }
 
-    override fun onCursorMoved(x: Double, y: Double) {
+    override fun onCursorMoved(x: Int, y: Int) {
         children.forEach {
             val bounds = it.bounds
-            it.onCursorMoved(x - bounds.x, y - bounds.y)
+            it.onCursorMoved(x - bounds.minX, y - bounds.minY)
         }
     }
 
