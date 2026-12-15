@@ -1,5 +1,8 @@
 package net.typho.gui_util.math
 
+import kotlin.math.max
+import kotlin.math.min
+
 @Suppress("ConvertTwoComparisonsToRangeCheck")
 abstract class GuiRect {
     abstract val minX: Int
@@ -12,6 +15,10 @@ abstract class GuiRect {
         get() = maxX - minX
     open val height: Int
         get() = maxY - minY
+    open val area: Int
+        get() = width * height
+    open val perimeter: Int
+        get() = width * 2 + height * 2
 
     fun contains(x: Int, y: Int): Boolean {
         return x > minX && x < maxX && y > minY && y < maxY
@@ -36,6 +43,36 @@ abstract class GuiRect {
             if (this.maxX > maxX) maxX else this.maxX,
             if (this.maxY > maxY) maxY else this.maxY
         )
+    }
+
+    fun union(minX: Int, minY: Int, maxX: Int, maxY: Int): GuiRect {
+        return MinMax(
+            min(this.minX, minX),
+            min(this.minY, minY),
+            max(this.maxX, maxX),
+            max(this.maxY, maxY)
+        )
+    }
+
+    fun union(x: Int, y: Int): GuiRect {
+        return MinMax(
+            min(minX, x),
+            min(minY, y),
+            max(maxX, x),
+            max(maxY, y)
+        )
+    }
+
+    fun offset(x: Int, y: Int): GuiRect {
+        return MinMax(minX + x, minY + y, maxX + x, maxY + y)
+    }
+
+    fun equalsMinMax(minX: Int, minY: Int, width: Int, height: Int): Boolean {
+        return this.minX == minX && this.minY == minY && this.width == width && this.height == height
+    }
+
+    fun equalsPosSize(minX: Int, minY: Int, maxX: Int, maxY: Int): Boolean {
+        return this.minX == minX && this.minY == minY && this.maxX == maxX && this.maxY == maxY
     }
 
     override fun equals(other: Any?): Boolean {
