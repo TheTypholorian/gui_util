@@ -52,6 +52,7 @@ open class GuiWindow(
         if (dirty) {
             dirty = false
             draw(guiContext)
+            guiContext.fonts.tickCleanup()
             window.swapBuffers()
         }
     }

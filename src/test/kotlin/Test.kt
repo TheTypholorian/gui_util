@@ -8,7 +8,7 @@ import org.lwjgl.opengl.GL11.*
 
 fun main() {
     val window = GuiWindow(GuiDimension.Impl(1280, 800), "Title bar test")
-    window.children.add(GuiButton("Hello World!\nNewlines?", Color.gray, Color.cyan, Color.red).also { it.bounds = GuiRect.PosSize(50, 50, 150, 50) })
+    window.children.add(GuiButton("Hello World!\nNewlines?", Color.gray, Color.cyan, Color.white).also { it.bounds = GuiRect.PosSize(50, 50, 150, 50) })
 
     // TODO
     glEnable(GL_BLEND)

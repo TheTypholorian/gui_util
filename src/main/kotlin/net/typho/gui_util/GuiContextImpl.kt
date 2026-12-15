@@ -2,7 +2,6 @@ package net.typho.gui_util
 
 import net.typho.gui_util.resources.FontLoader
 import net.typho.gui_util.resources.ShaderLoader
-import net.typho.gui_util.text.TextBuffer
 import net.typho.rendering_util.api.*
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
@@ -15,7 +14,7 @@ abstract class GuiContextImpl(
     @JvmField
     val shaders: ShaderLoader = ShaderLoader(parent),
     @JvmField
-    val fonts: FontLoader = FontLoader(parent)
+    val fonts: FontLoader = FontLoader(parent, 128, null)
 ) : GuiContext, AutoCloseable {
     abstract val framebufferSize: GuiDimension
 
@@ -88,23 +87,6 @@ abstract class GuiContextImpl(
         quadBuffer.close()
         shaders.close()
         fonts.close()
-    }
-
-    inner class CompiledTextImpl(
-        override val text: String,
-        @JvmField
-        var buffer: TextBuffer
-    ) : GuiContext.CompiledText {
-        override val width: Float
-            get() = buffer.width
-        override val height: Float
-            get() = buffer.height
-
-        override fun close() {
-            buffer.close()
-        }
-
-        override fun recompile(text: String) = CompiledTextImpl(text, getFont().createTextBuffer(text, buffer))
     }
 
     open class ToWindow(
