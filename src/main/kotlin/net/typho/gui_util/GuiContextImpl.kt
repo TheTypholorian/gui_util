@@ -17,7 +17,7 @@ abstract class GuiContextImpl(
     @JvmField
     val fonts: FontLoader = FontLoader(parent, 128, null)
 ) : GuiContext, AutoCloseable {
-    abstract val framebufferSize: GuiDimension
+    abstract val framebufferSize: GuiSize
 
     @JvmField
     val quadPipeline = parent.createPipeline(RenderSetup(shaders.get(
@@ -28,7 +28,7 @@ abstract class GuiContextImpl(
     )))
     @JvmField
     val textPipeline = parent.createPipeline(RenderSetup(shaders.get(
-        GuiVertexFormats.quad,
+        GuiVertexFormats.text,
         listOf("f_Color"),
         vertex = "assets/gui_util/shaders/text.vsh",
         fragment = "assets/gui_util/shaders/text.fsh"
@@ -36,9 +36,11 @@ abstract class GuiContextImpl(
 
     // TODO persistent map
     @JvmField
-    val tempBufferQuads = 1024
+    val tempQuadBuffer = QuadVertexArray(parent, GuiVertexFormats.quad, GlBufferUsage.STREAM_DRAW, 1)
     @JvmField
-    val tempBuffer = QuadVertexArray(parent, GuiVertexFormats.quad, GlBufferUsage.STREAM_DRAW, tempBufferQuads)
+    val textBatchSize = 1024
+    @JvmField
+    val tempTextBuffer = QuadVertexArray(parent, GuiVertexFormats.text, GlBufferUsage.STREAM_DRAW, textBatchSize)
 
     override fun drawQuadGradient(
         x0: Float, y0: Float, color0: Color,
@@ -47,27 +49,30 @@ abstract class GuiContextImpl(
         x3: Float, y3: Float, color3: Color
     ) {
         val scissor = scissor.current()
-        parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempBuffer.vertexBuffer.slice()) {
+        parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempQuadBuffer.vertexBuffer.slice()) {
             putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putColor(color0)
             putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putColor(color1)
             putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putColor(color2)
             putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putColor(color3)
         }
         parent.createPass(quadPipeline).use { pass ->
-            pass.vertexArray = tempBuffer.get()
+            pass.vertexArray = tempQuadBuffer.get()
             pass.setUniform("u_ScreenSize", framebufferSize)
             pass.setUniform("u_Offset", GuiPoint.zero)
-            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempBuffer.indexCount, GpuDataType.UNSIGNED_INT)
+            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
         }
     }
 
-    fun getFont() = fonts.get("assets/gui_util/fonts/JetBrainsMono-Regular.ttf", 22f)
+    fun getFont() = fonts.get("assets/gui_util/fonts/JetBrainsMono", 22f)
 
     override fun drawText(text: StyledTextSupplier, position: ElementOffset) {
         val scissor = scissor.current()
+        val font = getFont()
         parent.createPass(textPipeline).use { pass ->
             pass.setUniform("u_ScreenSize", framebufferSize)
-            getFont().renderText(text, pass, position.offset(scissor.pos), tempBuffer, tempBufferQuads)
+            pass.setUniform("u_Offset", position.getOffset(Anchor.TOP_LEFT, font.getTextBounds(text)) + scissor.pos)
+            pass.setUniform("u_Texture", font.texture)
+            font.renderText(text, pass, tempTextBuffer, textBatchSize)
         }
     }
 
@@ -76,7 +81,8 @@ abstract class GuiContextImpl(
     }
 
     override fun close() {
-        tempBuffer.close()
+        tempQuadBuffer.close()
+        tempTextBuffer.close()
         shaders.close()
         fonts.close()
     }
@@ -87,7 +93,7 @@ abstract class GuiContextImpl(
     ) : GuiContextImpl(window.context) {
         override val scissor: ScissorStack
             get() = window.scissor!!
-        override val framebufferSize: GuiDimension
+        override val framebufferSize: GuiSize
             get() = window.framebufferSize
     }
 }

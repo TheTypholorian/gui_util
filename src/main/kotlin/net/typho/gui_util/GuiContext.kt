@@ -61,7 +61,7 @@ interface GuiContext {
         x3: Float, y3: Float, color3: Color
     )
 
-    fun drawText(text: CharSequence, position: ElementOffset) = drawText(StyledTextSupplier.Unstyled(text), position)
+    fun drawText(text: CharSequence, position: ElementOffset) = drawText(StyledTextSupplier.Single(text), position)
 
     fun drawText(text: StyledTextSupplier, position: ElementOffset)
 

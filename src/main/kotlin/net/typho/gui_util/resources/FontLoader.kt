@@ -1,6 +1,7 @@
 package net.typho.gui_util.resources
 
-import net.typho.gui_util.text.FontAtlas
+import net.typho.gui_util.text.FontFamilyAtlas
+import net.typho.gui_util.text.FontFileInfo
 import net.typho.rendering_util.api.RenderContext
 
 class FontLoader(
@@ -13,7 +14,7 @@ class FontLoader(
 ) : AutoCloseable {
     companion object {
         @JvmField
-        val defaultCharacters = 0 until 128
+        val defaultCharacters = 0.toChar() until 128.toChar()
     }
 
     private data class Key(
@@ -22,12 +23,12 @@ class FontLoader(
         @JvmField
         val fontSize: Float,
         @JvmField
-        val range: IntRange
+        val range: CharRange
     )
 
     private data class Value(
         @JvmField
-        val atlas: FontAtlas,
+        val atlas: FontFamilyAtlas,
         @JvmField
         var lastUsageTick: Int,
         @JvmField
@@ -95,14 +96,24 @@ class FontLoader(
         cache.clear()
     }
 
-    @JvmOverloads
     fun get(
         path: String,
         fontSize: Float,
-        range: IntRange = defaultCharacters
-    ): FontAtlas {
+        range: CharRange = defaultCharacters
+    ): FontFamilyAtlas {
         return cache.computeIfAbsent(Key(path, fontSize, range)) {
-            val atlas = FontAtlas(context, ResourceLoader.loadResourceAsByteBuffer(path) ?: throw NullPointerException("Font '$path' does not exist"), range, fontSize)
+            fun load(path: String) = FontFileInfo(ResourceLoader.loadResourceAsByteBuffer(path) ?: throw NullPointerException("Font '$path' does not exist"), range)
+
+            fun tryLoad(path: String) = ResourceLoader.loadResourceAsByteBuffer(path)?.let { FontFileInfo(it, range) }
+
+            val atlas = FontFamilyAtlas(
+                context,
+                load("$path-Regular.ttf"),
+                tryLoad("$path-Bold.ttf"),
+                tryLoad("$path-Italic.ttf"),
+                tryLoad("$path-BoldItalic.ttf"),
+                fontSize
+            )
             Value(atlas, tickCounter, true)
         }.also { it.wasUsedThisTick = true }.atlas
     }

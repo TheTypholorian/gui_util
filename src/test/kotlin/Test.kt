@@ -1,14 +1,30 @@
+
 import net.typho.gui_util.tree.GuiButton
 import net.typho.gui_util.tree.GuiWindow
 import net.typho.rendering_util.util.Color
-import net.typho.rendering_util.util.GuiDimension
 import net.typho.rendering_util.util.GuiRect
+import net.typho.rendering_util.util.GuiSize
 import org.lwjgl.glfw.GLFW.glfwTerminate
 import org.lwjgl.opengl.GL11.*
 
 fun main() {
-    val window = GuiWindow(GuiDimension.Impl(1280, 800), "Title bar test")
-    window.children.add(GuiButton("Hello World!\nNewlines?", Color.gray, Color.cyan, Color.white).also { it.bounds = GuiRect.PosSize(50, 50, 150, 50) })
+    val window = GuiWindow(GuiSize.Impl(1280, 800), "Title bar test")
+    window.children.add(GuiButton(
+        { visitor ->
+            visitor.setForeground(Color.black)
+            visitor.accept("Hello World!\n")
+            visitor.accept("Testing newlines...\n")
+            visitor.accept("X\tTesting tabs...\n")
+            visitor.setBold(true)
+            visitor.accept("Testing bold...\n")
+            visitor.setItalic(true)
+            visitor.accept("Testing bold and italic...\n")
+            visitor.setForeground(Color.yellow)
+            visitor.accept("Testing foreground color...\n")
+        },
+        Color.gray,
+        Color.cyan
+    ).also { it.bounds = GuiRect.PosSize(50, 50, 300, 500) })
 
     // TODO
     glEnable(GL_BLEND)

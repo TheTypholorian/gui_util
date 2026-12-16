@@ -1,25 +1,23 @@
 package net.typho.gui_util.tree
 
 import net.typho.gui_util.GuiContext
+import net.typho.gui_util.text.StyledTextSupplier
 import net.typho.rendering_util.util.Anchor
 import net.typho.rendering_util.util.Color
 
 open class GuiButton(
-    text: String?,
+    @JvmField
+    val text: StyledTextSupplier?,
     @JvmField
     val color: Color,
     @JvmField
-    val hoveredColor: Color,
-    @JvmField
-    val textColor: Color
+    val hoveredColor: Color
 ) : GuiLeaf() {
-    @JvmField
-    val text = GuiContext.TextCache(text ?: "")
     var hovered = false
     	private set
 
     override fun onCursorMoved(x: Int, y: Int) {
-        if (bounds.dimensions.contains(x, y)) {
+        if (bounds.size.contains(x, y)) {
             if (!hovered) {
                 markDirty()
             }
@@ -38,10 +36,9 @@ open class GuiButton(
 
     override fun draw(context: GuiContext) {
         context.clear(if (hovered) hoveredColor else color)
-        context.drawText(text, Anchor.MIDDLE of bounds.dimensions moves Anchor.MIDDLE, textColor)
+        text?.let { context.drawText(it, Anchor.MIDDLE of bounds.size moves Anchor.MIDDLE) }
     }
 
     override fun close() {
-        text.close()
     }
 }

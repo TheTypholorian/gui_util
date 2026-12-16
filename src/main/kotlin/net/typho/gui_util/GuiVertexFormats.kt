@@ -2,11 +2,19 @@ package net.typho.gui_util
 
 import net.typho.rendering_util.api.GpuDataType
 import net.typho.rendering_util.api.GpuVertexElement
+import net.typho.rendering_util.api.GpuVertexElement.Interpretation
 import net.typho.rendering_util.api.GpuVertexFormat
 
 object GuiVertexFormats {
     @JvmField
     val positionElement = GpuVertexElement("a_Position", GpuDataType.FLOAT, 2)
     @JvmField
-    val quad = GpuVertexFormat(positionElement, GpuVertexElement.color)
+    val texCoordElement = GpuVertexElement("a_TexCoord", GpuDataType.FLOAT, 2)
+    @JvmField
+    val colorElement = GpuVertexElement("a_Color", GpuDataType.UNSIGNED_BYTE, 4, interpretation = Interpretation.NORMALIZED)
+
+    @JvmField
+    val quad = GpuVertexFormat(positionElement, colorElement)
+    @JvmField
+    val text = GpuVertexFormat(positionElement, texCoordElement)
 }

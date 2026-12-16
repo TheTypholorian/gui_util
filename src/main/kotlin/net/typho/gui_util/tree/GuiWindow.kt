@@ -6,8 +6,8 @@ import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlContextBuilder
 import net.typho.rendering_util.util.Color
-import net.typho.rendering_util.util.GuiDimension
 import net.typho.rendering_util.util.GuiRect
+import net.typho.rendering_util.util.GuiSize
 
 open class GuiWindow(
     @JvmField
@@ -19,7 +19,7 @@ open class GuiWindow(
         set(value) = throw UnsupportedOperationException()
     override val guiContext = GuiContextImpl.ToWindow(window)
 
-    constructor(size: GuiDimension, title: String) : this(
+    constructor(size: GuiSize, title: String) : this(
         GlfwWindow.Builder(size, title)
             .depthBits(0)
             .buildOpenGL(GlContextBuilder().debug(true))
