@@ -5,9 +5,13 @@ import net.typho.rendering_util.api.GpuTexture2D
 import net.typho.rendering_util.api.GpuTextureReadFormat
 import net.typho.rendering_util.api.GpuTextureStorageFormat
 import net.typho.rendering_util.api.RenderContext
+import net.typho.rendering_util.api.RenderPass
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
+import net.typho.rendering_util.util.Anchor
 import net.typho.rendering_util.util.Color
+import net.typho.rendering_util.util.ElementOffset
+import net.typho.rendering_util.util.GuiRect
 import net.typho.rendering_util.util.QuadVertexArray
 import net.typho.rendering_util.util.putColor
 import net.typho.rendering_util.util.wrapDirectBuffer
@@ -21,6 +25,7 @@ import java.nio.ByteBuffer
 import java.nio.file.Path
 import kotlin.io.path.readBytes
 import kotlin.math.floor
+import kotlin.math.max
 
 // TODO convert to interface
 class FontAtlas(
@@ -130,25 +135,73 @@ class FontAtlas(
         val index = char.code - range.first
 
         return if (index < 0 || index >= glyphs.capacity()) {
-            null
+            if (0 in range) {
+                glyphs[-range.first]
+            } else {
+                null
+            }
         } else {
             glyphs[index]
         }
     }
 
-    @JvmOverloads
-    fun createTextBuffer(text: String, old: TextBuffer? = null) = createTextBuffer(StyledTextSupplier.Unstyled(text), old)
+    // TODO both 2D and 3D
+    fun renderText(
+        text: StyledTextSupplier,
+        pass: RenderPass,
+        position: ElementOffset,
+        temp: QuadVertexArray,
+        batchSize: Int
+    ): TextBuffer {
+        if (temp.format != GuiVertexFormats.quad) {
+            throw IllegalArgumentException("Temp quad vertex array must have vertex format GuiVertexFormats.quad")
+        }
 
-    // TODO per-character coloring
-    @JvmOverloads
-    fun createTextBuffer(text: StyledTextSupplier, old: TextBuffer? = null): TextBuffer {
-        val characterCount = text.characterCount
-        var lines = 1
+        val storage = StyledTextStorage()
+        text.accept(storage)
+        val lines = storage.nodes.sumOf { it.text.count { it == '\n' } }
+        var width = 0f
 
-        val vertexBytes = GuiVertexFormats.text * characterCount * 4
-        val vertexArray = old?.vertexArray?.reallocate(vertexBytes, characterCount * 6) ?: QuadVertexArray(context, GuiVertexFormats.text, GlBufferUsage.STATIC_DRAW, characterCount)
+        var x = 0f
 
-        vertexArray.vertexBuffer.debugName { "Vertex buffer for text '$text'" }
+        storage.nodes.forEach { node ->
+            node.text.forEach { char ->
+                when (char) {
+                    '\n' -> {
+                        width = max(width, x)
+                        x = 0f
+                    }
+                    '\t' -> {
+                        x = (floor(x / tabWidth) + 1f) * tabWidth
+                    }
+                    else -> {
+                        x += (get(char) ?: throw IllegalArgumentException("Unsupported char '$char'")).xadvance()
+                    }
+                }
+            }
+        }
+
+        width = max(width, x)
+        x = 0f
+        val height = lines * lineHeight
+        val offset = position.getOffset(Anchor.TOP_LEFT, GuiRect.Size(width.toInt(), height.toInt()))
+
+        storage.nodes.forEach { node ->
+            node.text.forEach { char ->
+                when (char) {
+                    '\n' -> {
+                        width = max(width, x)
+                        x = 0f
+                    }
+                    '\t' -> {
+                        x = (floor(x / tabWidth) + 1f) * tabWidth
+                    }
+                    else -> {
+                        x += (get(char) ?: throw IllegalArgumentException("Unsupported char '$char'")).xadvance()
+                    }
+                }
+            }
+        }
 
         var maxWidth = 0f
         var index = 0
@@ -170,16 +223,16 @@ class FontAtlas(
                     }
 
                     for (char in text) {
-                        val glyph = get(char) ?: get(0.toChar()) ?: throw IllegalArgumentException("Unsupported char '$char'")
+                        val glyph = get(char) ?: throw IllegalArgumentException("Unsupported char '$char'")
 
                         val x0 = x + glyph.xoff()
                         val y0 = -(y + glyph.yoff())
                         val x1 = x + glyph.xoff2()
                         val y1 = -(y + glyph.yoff2())
 
-                        val u0 = glyph.x0() / width.toFloat()
+                        val u0 = glyph.x0() / this@FontAtlas.width.toFloat()
                         val v0 = glyph.y0() / height.toFloat()
-                        val u1 = glyph.x1() / width.toFloat()
+                        val u1 = glyph.x1() / this@FontAtlas.width.toFloat()
                         val v1 = glyph.y1() / height.toFloat()
 
                         putFloat(x0).putFloat(y0).putFloat(u0).putFloat(v0).putColor(foreground)

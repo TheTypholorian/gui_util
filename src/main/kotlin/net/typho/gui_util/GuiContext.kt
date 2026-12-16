@@ -61,48 +61,9 @@ interface GuiContext {
         x3: Float, y3: Float, color3: Color
     )
 
-    fun compileText(text: String): CompiledText
+    fun drawText(text: CharSequence, position: ElementOffset) = drawText(StyledTextSupplier.Unstyled(text), position)
 
-    fun drawText(text: String, position: ElementOffset, colorMultiplier: Color = Color.black) = drawText(StyledTextSupplier.Unstyled(text), position, colorMultiplier)
-
-    fun drawText(text: StyledTextSupplier, position: ElementOffset, colorMultiplier: Color = Color.black)
+    fun drawText(text: StyledTextSupplier, position: ElementOffset)
 
     fun clear(color: Color)
-
-    interface CompiledText : AutoCloseable {
-        val text: String
-        val width: Float
-        val height: Float
-
-        fun recompile(text: String): CompiledText
-    }
-
-    class TextCache(
-        text: String
-    ) : AutoCloseable {
-        private var lastContext: GuiContext? = null
-        private var value: CompiledText? = null
-        var text = text
-            set(value) {
-                field = value
-                this.value = this.value?.recompile(value)
-            }
-
-        @Suppress("UNCHECKED_CAST")
-        fun <T : CompiledText> getCachedValue(context: GuiContext, create: () -> T): T {
-            if (lastContext != context) {
-                lastContext = context
-                value?.close()
-                return create().also { value = it }
-            }
-
-            return value as T
-        }
-
-        override fun close() {
-            lastContext = null
-            value?.close()
-            value = null
-        }
-    }
 }
