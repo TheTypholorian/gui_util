@@ -1,4 +1,4 @@
-
+import net.typho.gui_util.text.FontStyles
 import net.typho.gui_util.tree.GuiButton
 import net.typho.gui_util.tree.GuiWindow
 import net.typho.rendering_util.util.Color
@@ -15,10 +15,13 @@ fun main() {
             visitor.accept("Hello World!\n")
             visitor.accept("Testing newlines...\n")
             visitor.accept("X\tTesting tabs...\n")
-            visitor.setBold(true)
+
+            visitor.setStyle(FontStyles.BOLD)
             visitor.accept("Testing bold...\n")
-            visitor.setItalic(true)
+
+            visitor.setStyle(FontStyles.BOLD_ITALIC)
             visitor.accept("Testing bold and italic...\n")
+
             visitor.setForeground(Color.yellow)
             visitor.accept("Testing foreground color...\n")
         },

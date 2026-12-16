@@ -2,6 +2,7 @@ package net.typho.gui_util.resources
 
 import net.typho.gui_util.text.FontFamilyAtlas
 import net.typho.gui_util.text.FontFileInfo
+import net.typho.gui_util.text.FontStyles
 import net.typho.rendering_util.api.RenderContext
 
 class FontLoader(
@@ -96,10 +97,12 @@ class FontLoader(
         cache.clear()
     }
 
+    @JvmOverloads
     fun get(
         path: String,
         fontSize: Float,
-        range: CharRange = defaultCharacters
+        range: CharRange = defaultCharacters,
+        vararg extraStyles: String
     ): FontFamilyAtlas {
         return cache.computeIfAbsent(Key(path, fontSize, range)) {
             fun load(path: String) = FontFileInfo(ResourceLoader.loadResourceAsByteBuffer(path) ?: throw NullPointerException("Font '$path' does not exist"), range)
@@ -108,10 +111,18 @@ class FontLoader(
 
             val atlas = FontFamilyAtlas(
                 context,
-                load("$path-Regular.ttf"),
-                tryLoad("$path-Bold.ttf"),
-                tryLoad("$path-Italic.ttf"),
-                tryLoad("$path-BoldItalic.ttf"),
+                buildMap {
+                    put(FontStyles.REGULAR, load("$path-${FontStyles.REGULAR}.ttf"))
+                    tryLoad("$path-${FontStyles.BOLD}.ttf")?.let { put(FontStyles.BOLD, it) }
+                    tryLoad("$path-${FontStyles.ITALIC}.ttf")?.let { put(FontStyles.ITALIC, it) }
+                    tryLoad("$path-${FontStyles.BOLD_ITALIC}.ttf")?.let { put(FontStyles.BOLD_ITALIC, it) }
+
+                    extraStyles.forEach {
+                        if (!containsKey(it)) {
+                            put(it, load("$path-$it.ttf"))
+                        }
+                    }
+                },
                 fontSize
             )
             Value(atlas, tickCounter, true)

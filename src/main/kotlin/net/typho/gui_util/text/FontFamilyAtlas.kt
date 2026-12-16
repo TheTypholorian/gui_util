@@ -21,10 +21,7 @@ import kotlin.properties.Delegates
 class FontFamilyAtlas(
     @JvmField
     val context: RenderContext,
-    regular: FontFileInfo,
-    bold: FontFileInfo?,
-    italic: FontFileInfo?,
-    boldItalic: FontFileInfo?,
+    files: Map<String, FontFileInfo>,
     @JvmField
     val fontSize: Float
 ) : AutoCloseable {
@@ -89,10 +86,8 @@ class FontFamilyAtlas(
     val width: Int
     @JvmField
     val height: Int
-    val regular = loadFont(regular)
-    val bold = bold?.let { loadFont(it) }
-    val italic = italic?.let { loadFont(it) }
-    val boldItalic = boldItalic?.let { loadFont(it) }
+    @JvmField
+    val styles = files.mapValues { loadFont(it.value) }
 
     fun loadFont(file: FontFileInfo): Font {
         val info = STBTTFontinfo.malloc()
@@ -118,6 +113,10 @@ class FontFamilyAtlas(
     }
 
     init {
+        if (files[FontStyles.REGULAR] == null) {
+            throw NullPointerException("Font files must contain a '${FontStyles.REGULAR}' entry, got $files")
+        }
+
         // stupid intellij
         @Suppress("CanBeVal")
         var width = 64
@@ -129,13 +128,7 @@ class FontFamilyAtlas(
         while (true) {
             data = memAlloc(width * height)
             stbtt_PackBegin(packed, data, width, height, 0, 1)
-
-            @Suppress("CanBeVal")
-            var succeeded = this.regular.pack(packed, fontSize)
-            this.bold?.let { succeeded = succeeded && it.pack(packed, fontSize) }
-            this.italic?.let { succeeded = succeeded && it.pack(packed, fontSize) }
-            this.boldItalic?.let { succeeded = succeeded && it.pack(packed, fontSize) }
-
+            val succeeded = styles.values.all { it.pack(packed, fontSize) }
             stbtt_PackEnd(packed)
 
             if (succeeded) {
@@ -158,40 +151,26 @@ class FontFamilyAtlas(
         this.width = width
         this.height = height
 
-        this.regular.initTabWidth(fontSize)
-        this.bold?.initTabWidth(fontSize)
-        this.italic?.initTabWidth(fontSize)
-        this.boldItalic?.initTabWidth(fontSize)
+        styles.values.forEach { it.initTabWidth(fontSize) }
     }
 
     override fun close() {
         texture.close()
-        regular.close()
-        bold?.close()
-        italic?.close()
-        boldItalic?.close()
+        styles.values.forEach { it.close() }
     }
 
-    @Suppress("KotlinConstantConditions")
-    fun getFont(bold: Boolean, italic: Boolean) = when {
-        !bold && !italic -> regular
-        bold && !italic -> this.bold ?: regular
-        !bold && italic -> this.italic ?: regular
-        bold && italic -> boldItalic ?: regular
-        else -> throw AssertionError()
-    }
+    fun getFont(style: String) = styles[style] ?: (styles[FontStyles.REGULAR]!!)
 
     fun getTextBounds(text: StyledTextSupplier): GuiSize {
         var height = 0f
         var currentLineHeight = 0f
         var width = 0f
         var x = 0f
-        var bold = false
-        var italic = false
+        var style = FontStyles.REGULAR
 
         text.accept(object : StyledTextVisitor {
             override fun accept(text: CharSequence) {
-                val font = getFont(bold, italic)
+                val font = getFont(style)
 
                 text.forEach { char ->
                     currentLineHeight = max(currentLineHeight, font.lineHeight)
@@ -213,12 +192,8 @@ class FontFamilyAtlas(
                 }
             }
 
-            override fun setBold(value: Boolean) {
-                bold = value
-            }
-
-            override fun setItalic(value: Boolean) {
-                italic = value
+            override fun setStyle(value: String) {
+                style = value
             }
 
             override fun setForeground(value: Color) {
@@ -249,8 +224,7 @@ class FontFamilyAtlas(
         var written = 0
         var x = 0f
         var y = 0f
-        var bold = false
-        var italic = false
+        var style = FontStyles.REGULAR
 
         fun flush(hasMore: Boolean) {
             if (written > 0) {
@@ -269,7 +243,7 @@ class FontFamilyAtlas(
 
         text.accept(object : StyledTextVisitor {
             override fun accept(text: CharSequence) {
-                val font = getFont(bold, italic)
+                val font = getFont(style)
 
                 text.forEach { char ->
                     if (written == batchSize) {
@@ -309,12 +283,8 @@ class FontFamilyAtlas(
                 }
             }
 
-            override fun setBold(value: Boolean) {
-                bold = value
-            }
-
-            override fun setItalic(value: Boolean) {
-                italic = value
+            override fun setStyle(value: String) {
+                style = value
             }
 
             override fun setForeground(value: Color) {

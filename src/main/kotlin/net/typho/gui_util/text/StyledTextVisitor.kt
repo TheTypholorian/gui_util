@@ -5,9 +5,7 @@ import net.typho.rendering_util.util.Color
 interface StyledTextVisitor {
     fun accept(text: CharSequence)
 
-    fun setBold(value: Boolean)
-
-    fun setItalic(value: Boolean)
+    fun setStyle(value: String)
 
     fun setForeground(value: Color)
 
