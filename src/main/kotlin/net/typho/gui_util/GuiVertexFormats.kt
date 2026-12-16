@@ -16,5 +16,5 @@ object GuiVertexFormats {
     @JvmField
     val quad = GpuVertexFormat(positionElement, colorElement)
     @JvmField
-    val text = GpuVertexFormat(positionElement, texCoordElement)
+    val text = GpuVertexFormat(positionElement, texCoordElement, colorElement)
 }

@@ -1,9 +1,13 @@
 package net.typho.gui_util
 
 import net.typho.gui_util.text.StyledTextSupplier
+import net.typho.rendering_util.api.GpuVertexArray
+import net.typho.rendering_util.api.GpuVertexFormat
+import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.api.ScissorStack
 import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.ElementOffset
+import java.nio.ByteBuffer
 
 /**
  * Coordinate origin is top left, units are pixels.
@@ -60,6 +64,18 @@ interface GuiContext {
         x2: Float, y2: Float, color2: Color,
         x3: Float, y3: Float, color3: Color
     )
+
+    fun interface BatchedDrawRenderer {
+        fun render(context: RenderContext, vertexArray: GpuVertexArray, writtenQuads: Int)
+    }
+
+    interface BatchedDraw : AutoCloseable {
+        fun writeQuad(data: ByteBuffer.() -> Unit)
+
+        fun flush()
+    }
+
+    fun drawBatched(format: GpuVertexFormat, renderer: BatchedDrawRenderer): BatchedDraw
 
     fun drawText(text: CharSequence, position: ElementOffset) = drawText(StyledTextSupplier.Single(text), position)
 

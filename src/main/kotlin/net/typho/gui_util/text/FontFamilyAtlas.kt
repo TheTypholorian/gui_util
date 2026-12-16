@@ -1,11 +1,12 @@
 package net.typho.gui_util.text
 
+import net.typho.gui_util.GuiContext
 import net.typho.gui_util.GuiVertexFormats
 import net.typho.rendering_util.api.*
-import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.util.Color
+import net.typho.rendering_util.util.GuiPoint
 import net.typho.rendering_util.util.GuiSize
-import net.typho.rendering_util.util.QuadVertexArray
+import net.typho.rendering_util.util.putColor
 import org.lwjgl.stb.STBTTFontinfo
 import org.lwjgl.stb.STBTTPackContext
 import org.lwjgl.stb.STBTTPackedchar
@@ -196,10 +197,10 @@ class FontFamilyAtlas(
                 style = value
             }
 
-            override fun setForeground(value: Color) {
+            override fun setColor(value: Color) {
             }
 
-            override fun setBackground(value: Color) {
+            override fun <V : Any> setDecoration(type: TextDecoration<V>, value: V?) {
             }
         })
 
@@ -210,50 +211,105 @@ class FontFamilyAtlas(
 
     fun renderText(
         text: StyledTextSupplier,
-        pass: RenderPass,
-        temp: QuadVertexArray,
-        batchSize: Int
+        context: GuiContext,
+        // TODO pass in extra uniform values
+        textPipeline: RenderPipeline,
+        offset: GuiPoint
     ) {
-        if (temp.format != GuiVertexFormats.text) {
-            throw IllegalArgumentException("Vertex array must have vertex format GuiVertexFormats.text")
+        val scissor = context.scissor.current()
+        var font = getFont(FontStyles.REGULAR)
+        var foreground = Color.black
+
+        class DecorationTracker<V : Any>(
+            @JvmField
+            val decoration: TextDecoration<V>,
+            @JvmField
+            val value: V,
+            @JvmField
+            var minX1: Float,
+            @JvmField
+            var minY1: Float,
+            @JvmField
+            var minX2: Float,
+            @JvmField
+            var minY2: Float,
+        ) {
+            fun renderBeforeText(maxX: Float, maxY: Float) {
+                decoration.renderBeforeText(
+                    context,
+                    value,
+                    font,
+                    foreground,
+                    minX1 + offset.x,
+                    -minY1 + offset.y + font.descent * font.scale,
+                    maxX + offset.x,
+                    -maxY + offset.y + font.descent * font.scale
+                )
+            }
+
+            fun renderAfterText(maxX: Float, maxY: Float) {
+                decoration.renderAfterText(
+                    context,
+                    value,
+                    font,
+                    foreground,
+                    minX2 + offset.x,
+                    -minY2 + offset.y + font.descent * font.scale,
+                    maxX + offset.x,
+                    -maxY + offset.y + font.descent * font.scale
+                )
+            }
         }
 
-        var foreground = Color.black
-        var background = Color.empty
-        var buffer = context.mapBuffer(GlBufferTarget.ARRAY_BUFFER, temp.vertexBuffer.slice())
-        var written = 0
+        val decorations = mutableMapOf<TextDecoration<*>, DecorationTracker<*>>()
         var x = 0f
         var y = 0f
-        var style = FontStyles.REGULAR
 
-        fun flush(hasMore: Boolean) {
-            if (written > 0) {
-                buffer.close()
-                pass.vertexArray = temp.get()
-                pass.setUniform("u_Texture", texture)
-                pass.setUniform("u_ColorMultiplier", foreground)
-                pass.drawIndexed(GpuPrimitiveType.TRIANGLES, written * 6, GpuDataType.UNSIGNED_INT)
-                written = 0
-
-                if (hasMore) {
-                    buffer = context.mapBuffer(GlBufferTarget.ARRAY_BUFFER, temp.vertexBuffer.slice())
-                }
+        fun renderDecorationsBeforeText() {
+            decorations.values.forEach { decoration ->
+                decoration.renderBeforeText(x, y - font.lineHeight)
+                decoration.minX1 = x
+                decoration.minY1 = y
             }
+        }
+
+        fun renderDecorationsAfterText() {
+            decorations.values.forEach { decoration ->
+                decoration.renderAfterText(x, y - font.lineHeight)
+                decoration.minX2 = x
+                decoration.minY2 = y
+            }
+        }
+
+        val textBatch = context.drawBatched(GuiVertexFormats.text) { context, vertexArray, writtenQuads ->
+            renderDecorationsBeforeText()
+            context.createPass(textPipeline).use { pass ->
+                // TODO uniforms
+                pass.vertexArray = vertexArray
+                pass.setUniform("u_Offset", offset + scissor.pos)
+                pass.drawIndexed(GpuPrimitiveType.TRIANGLES, writtenQuads * 6, GpuDataType.UNSIGNED_INT)
+            }
+            renderDecorationsAfterText()
         }
 
         text.accept(object : StyledTextVisitor {
             override fun accept(text: CharSequence) {
-                val font = getFont(style)
-
                 text.forEach { char ->
-                    if (written == batchSize) {
-                        flush(true)
-                    }
-
                     when (char) {
                         '\n' -> {
+                            if (decorations.isNotEmpty()) {
+                                textBatch.flush()
+                            }
+
                             x = 0f
                             y += font.lineHeight
+
+                            decorations.values.forEach { decoration ->
+                                decoration.minX1 = x
+                                decoration.minY1 = y
+                                decoration.minX2 = x
+                                decoration.minY2 = y
+                            }
                         }
                         '\t' -> {
                             x = font.alignTab(x)
@@ -266,39 +322,41 @@ class FontFamilyAtlas(
                             val x1 = x + glyph.xoff2()
                             val y1 = -(y + glyph.yoff2())
 
+                            x += glyph.xadvance()
+
                             val u0 = glyph.x0() / this@FontFamilyAtlas.width.toFloat()
                             val v0 = glyph.y0() / height.toFloat()
                             val u1 = glyph.x1() / this@FontFamilyAtlas.width.toFloat()
                             val v1 = glyph.y1() / height.toFloat()
 
-                            buffer.data.putFloat(x0).putFloat(y0).putFloat(u0).putFloat(v0)
-                            buffer.data.putFloat(x1).putFloat(y0).putFloat(u1).putFloat(v0)
-                            buffer.data.putFloat(x1).putFloat(y1).putFloat(u1).putFloat(v1)
-                            buffer.data.putFloat(x0).putFloat(y1).putFloat(u0).putFloat(v1)
-
-                            x += glyph.xadvance()
-                            written++
+                            textBatch.writeQuad {
+                                putFloat(x0).putFloat(y0).putFloat(u0).putFloat(v0).putColor(foreground)
+                                putFloat(x1).putFloat(y0).putFloat(u1).putFloat(v0).putColor(foreground)
+                                putFloat(x1).putFloat(y1).putFloat(u1).putFloat(v1).putColor(foreground)
+                                putFloat(x0).putFloat(y1).putFloat(u0).putFloat(v1).putColor(foreground)
+                            }
                         }
                     }
                 }
             }
 
             override fun setStyle(value: String) {
-                style = value
+                font = getFont(value)
             }
 
-            override fun setForeground(value: Color) {
-                flush(true)
+            override fun setColor(value: Color) {
                 foreground = value
             }
 
-            override fun setBackground(value: Color) {
-                flush(true)
-                background = value
+            override fun <V : Any> setDecoration(type: TextDecoration<V>, value: V?) {
+                if (value == null) {
+                    decorations.remove(type)
+                } else {
+                    decorations[type] = DecorationTracker(type, value, x, y, x, y)
+                }
             }
         })
 
-        flush(false)
-        buffer.close()
+        textBatch.close()
     }
 }

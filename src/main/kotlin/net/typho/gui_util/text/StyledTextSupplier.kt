@@ -11,14 +11,11 @@ fun interface StyledTextSupplier {
         @JvmField
         val style: String = FontStyles.REGULAR,
         @JvmField
-        val foreground: Color = Color.black,
-        @JvmField
-        val background: Color = Color.empty
+        val color: Color = Color.black
     ) : StyledTextSupplier {
         override fun accept(visitor: StyledTextVisitor) {
             visitor.setStyle(style)
-            visitor.setForeground(foreground)
-            visitor.setBackground(background)
+            visitor.setColor(color)
             visitor.accept(text)
         }
     }

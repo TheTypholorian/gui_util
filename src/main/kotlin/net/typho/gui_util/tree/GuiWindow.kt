@@ -21,7 +21,7 @@ open class GuiWindow(
 
     constructor(size: GuiSize, title: String) : this(
         GlfwWindow.Builder(size, title)
-            .depthBits(0)
+            .depthBits(0) // TODO
             .buildOpenGL(GlContextBuilder().debug(true))
     )
 

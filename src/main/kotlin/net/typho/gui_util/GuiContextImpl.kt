@@ -8,6 +8,7 @@ import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
 import net.typho.rendering_util.util.*
+import java.nio.ByteBuffer
 
 abstract class GuiContextImpl(
     @JvmField
@@ -17,6 +18,10 @@ abstract class GuiContextImpl(
     @JvmField
     val fonts: FontLoader = FontLoader(parent, 128, null)
 ) : GuiContext, AutoCloseable {
+    companion object {
+        const val BATCH_SIZE = 1024
+    }
+
     abstract val framebufferSize: GuiSize
 
     @JvmField
@@ -36,11 +41,14 @@ abstract class GuiContextImpl(
 
     // TODO persistent map
     @JvmField
-    val tempQuadBuffer = QuadVertexArray(parent, GuiVertexFormats.quad, GlBufferUsage.STREAM_DRAW, 1)
+    val tempBuffers = mutableMapOf<GpuVertexFormat, QuadVertexArray>()
+
+    fun getTempBuffer(format: GpuVertexFormat) = tempBuffers.computeIfAbsent(format) {
+        QuadVertexArray(parent, it, GlBufferUsage.STREAM_DRAW, BATCH_SIZE)
+    }
+
     @JvmField
-    val textBatchSize = 1024
-    @JvmField
-    val tempTextBuffer = QuadVertexArray(parent, GuiVertexFormats.text, GlBufferUsage.STREAM_DRAW, textBatchSize)
+    val tempQuadBuffer = getTempBuffer(GuiVertexFormats.quad)
 
     override fun drawQuadGradient(
         x0: Float, y0: Float, color0: Color,
@@ -63,17 +71,69 @@ abstract class GuiContextImpl(
         }
     }
 
+    open inner class BatchedDrawImpl(
+        @JvmField
+        val format: GpuVertexFormat,
+        @JvmField
+        val renderer: GuiContext.BatchedDrawRenderer
+    ) : GuiContext.BatchedDraw {
+        @JvmField
+        val buffer = getTempBuffer(format)
+        var mapped: GpuBuffer.Mapped? = null
+            protected set
+        var written = 0
+            protected set
+
+        // TODO persistent mapping
+        fun map() = mapped ?: parent.mapBuffer(GlBufferTarget.ARRAY_BUFFER, buffer.vertexBuffer.slice()).also { mapped = it }
+
+        override fun flush() {
+            if (written > 0) {
+                mapped?.close()
+                mapped = null
+                renderer.render(parent, buffer.get(), written)
+                written = 0
+            }
+        }
+
+        override fun writeQuad(data: ByteBuffer.() -> Unit) {
+            val buffer = map()
+            val position = buffer.data.position()
+            data(buffer.data)
+            val bytesWritten = buffer.data.position() - position
+
+            if (bytesWritten != this.buffer.format.stride * 4) {
+                throw IllegalStateException("One quad of format ${this.buffer.format} should be ${this.buffer.format.stride * 4} bytes, got $bytesWritten")
+            }
+
+            written++
+
+            if (written == BATCH_SIZE) {
+                flush()
+            }
+        }
+
+        override fun close() {
+            flush()
+            mapped?.close()
+            mapped = null
+        }
+    }
+
+    override fun drawBatched(format: GpuVertexFormat, renderer: GuiContext.BatchedDrawRenderer) = BatchedDrawImpl(format, renderer)
+
     fun getFont() = fonts.get("assets/gui_util/fonts/JetBrainsMono", 22f)
 
     override fun drawText(text: StyledTextSupplier, position: ElementOffset) {
-        val scissor = scissor.current()
         val font = getFont()
+
+        // TODO better way to set uniforms
         parent.createPass(textPipeline).use { pass ->
             pass.setUniform("u_ScreenSize", framebufferSize)
-            pass.setUniform("u_Offset", position.getOffset(Anchor.TOP_LEFT, font.getTextBounds(text)) + scissor.pos)
             pass.setUniform("u_Texture", font.texture)
-            font.renderText(text, pass, tempTextBuffer, textBatchSize)
         }
+
+        font.renderText(text, this, textPipeline, position.getOffset(Anchor.TOP_LEFT, font.getTextBounds(text)))
     }
 
     override fun clear(color: Color) {
@@ -81,8 +141,7 @@ abstract class GuiContextImpl(
     }
 
     override fun close() {
-        tempQuadBuffer.close()
-        tempTextBuffer.close()
+        tempBuffers.values.forEach { it.close() }
         shaders.close()
         fonts.close()
     }
