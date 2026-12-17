@@ -72,6 +72,12 @@ interface GuiContext {
         color: Color
     )
 
+    fun drawCircle(
+        x: Float, y: Float,
+        radiusX: Float, radiusY: Float,
+        color: Color
+    )
+
     fun interface BatchedDrawRenderer {
         fun render(context: RenderContext, vertexArray: GpuVertexArray, writtenQuads: Int)
     }

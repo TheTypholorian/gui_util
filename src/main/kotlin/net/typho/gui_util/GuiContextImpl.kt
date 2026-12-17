@@ -40,6 +40,13 @@ abstract class GuiContextImpl(
         fragment = "assets/gui_util/shaders/rounded_quad.fsh"
     )))
     @JvmField
+    val circlePipeline = parent.createPipeline(RenderSetup(shaders.get(
+        GuiVertexFormats.roundedQuad,
+        listOf("f_Color"),
+        vertex = "assets/gui_util/shaders/rounded_quad.vsh",
+        fragment = "assets/gui_util/shaders/circle.fsh"
+    )))
+    @JvmField
     val textPipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.text,
         listOf("f_Color"),
@@ -100,8 +107,30 @@ abstract class GuiContextImpl(
         parent.createPass(roundedQuadPipeline).use { pass ->
             pass.vertexArray = tempRoundedQuadBuffer.get()
             pass.setUniform("u_ScreenSize", framebufferSize)
-            pass.setUniform("u_RectangleSize", Vector2f(maxX - minX, maxY - minY))
+            pass.setUniform("u_RectangleSize", Vector2f((maxX - minX) / 2, (maxY - minY) / 2))
             pass.setUniform("u_CornerRadius", Vector2f(radiusX, radiusY))
+            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempRoundedQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
+        }
+    }
+
+    override fun drawCircle(
+        x: Float,
+        y: Float,
+        radiusX: Float,
+        radiusY: Float,
+        color: Color
+    ) {
+        val scissor = scissor.current()
+        parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempRoundedQuadBuffer.vertexBuffer.slice()) {
+            putFloat(x - radiusX + scissor.minX).putFloat(y - radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(-radiusX).putFloat(-radiusY)
+            putFloat(x - radiusX + scissor.minX).putFloat(y + radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(-radiusX).putFloat(radiusY)
+            putFloat(x + radiusX + scissor.minX).putFloat(y + radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(radiusX).putFloat(radiusY)
+            putFloat(x + radiusX + scissor.minX).putFloat(y - radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(radiusX).putFloat(-radiusY)
+        }
+        parent.createPass(circlePipeline).use { pass ->
+            pass.vertexArray = tempRoundedQuadBuffer.get()
+            pass.setUniform("u_ScreenSize", framebufferSize)
+            pass.setUniform("u_Radius", Vector2f(radiusX, radiusY))
             pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempRoundedQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
         }
     }
