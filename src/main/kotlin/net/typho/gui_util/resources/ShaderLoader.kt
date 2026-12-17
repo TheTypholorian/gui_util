@@ -4,6 +4,7 @@ import net.typho.rendering_util.api.GpuShader
 import net.typho.rendering_util.api.GpuShaderType
 import net.typho.rendering_util.api.GpuVertexFormat
 import net.typho.rendering_util.api.RenderContext
+import net.typho.rendering_util.api.ShaderInterface
 import net.typho.rendering_util.util.GlslPreprocessor
 import net.typho.rendering_util.util.ShaderDefines
 
@@ -32,7 +33,7 @@ class ShaderLoader(
         val defines: ShaderDefines
     )
 
-    private val cache = mutableMapOf<Key, GpuShader>()
+    private val cache = mutableMapOf<Key, GpuShader<*>>()
 
     override fun close() {
         cache.values.forEach { it.close() }
@@ -45,9 +46,11 @@ class ShaderLoader(
         return GlslPreprocessor(loadText(), this, defines) { it.loadText() }.apply()
     }
 
-    fun get(
+    @Suppress("UNCHECKED_CAST")
+    fun <I : ShaderInterface> get(
         format: GpuVertexFormat,
         fragmentData: List<String>,
+        `interface`: ShaderInterface.Constructor<I>,
         vertex: String? = null,
         fragment: String? = null,
         geometry: String? = null,
@@ -55,7 +58,7 @@ class ShaderLoader(
         tessControl: String? = null,
         compute: String? = null,
         defines: ShaderDefines = ShaderDefines()
-    ): GpuShader {
+    ): GpuShader<I> {
         return cache.computeIfAbsent(Key(format, fragmentData, vertex, fragment, geometry, tessEvaluation, tessControl, compute, defines)) {
             context.createShader(
                 format,
@@ -68,6 +71,7 @@ class ShaderLoader(
                     tessControl?.let { put(GpuShaderType.TESS_CONTROL, it.loadShader(defines)) }
                     compute?.let { put(GpuShaderType.COMPUTE, it.loadShader(defines)) }
                 },
+                `interface`,
                 buildString {
                     vertex?.let { append("vertex=$it ") }
                     fragment?.let { append("fragment=$it ") }
@@ -77,12 +81,12 @@ class ShaderLoader(
                     compute?.let { append("compute=$it ") }
                 }.trim()
             )
-        }
+        } as GpuShader<I>
     }
 
     // for stinky java users
     @JvmOverloads
-    fun get(format: GpuVertexFormat, fragmentData: List<String>, vertex: String, fragment: String, defines: ShaderDefines = ShaderDefines()): GpuShader {
-        return get(format, fragmentData, vertex, fragment, null, null, null, null, defines)
+    fun <I : ShaderInterface> get(format: GpuVertexFormat, fragmentData: List<String>, `interface`: ShaderInterface.Constructor<I>, vertex: String, fragment: String, defines: ShaderDefines = ShaderDefines()): GpuShader<I> {
+        return get(format, fragmentData, `interface`, vertex, fragment, null, null, null, null, defines)
     }
 }

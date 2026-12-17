@@ -1,13 +1,10 @@
 package net.typho.gui_util
 
 import net.typho.gui_util.text.StyledTextSupplier
-import net.typho.rendering_util.api.GpuVertexArray
-import net.typho.rendering_util.api.GpuVertexFormat
-import net.typho.rendering_util.api.RenderContext
+import net.typho.rendering_util.api.GpuTexture2D
 import net.typho.rendering_util.api.ScissorStack
 import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.ElementOffset
-import java.nio.ByteBuffer
 
 /**
  * Coordinate origin is top left, units are pixels.
@@ -65,6 +62,69 @@ interface GuiContext {
         x3: Float, y3: Float, color3: Color
     )
 
+    fun drawTexturedBox(
+        texture: GpuTexture2D,
+        minX: Float, minY: Float,
+        maxX: Float, maxY: Float,
+        minU: Float, minV: Float,
+        maxU: Float, maxV: Float,
+        color: Color
+    ) = drawTexturedBoxGradient(
+        texture,
+        minX, minY,
+        maxX, maxY,
+        minU, minV,
+        maxU, maxV,
+        color,
+        color,
+        color,
+        color
+    )
+
+    fun drawTexturedBoxGradient(
+        texture: GpuTexture2D,
+        minX: Float, minY: Float,
+        maxX: Float, maxY: Float,
+        minU: Float, minV: Float,
+        maxU: Float, maxV: Float,
+        color0: Color,
+        color1: Color,
+        color2: Color,
+        color3: Color
+    ) = drawTexturedQuadGradient(
+        texture,
+        minX, minY, minU, minV, color0,
+        minX, maxY, minU, maxV, color1,
+        maxX, maxY, maxU, maxV, color2,
+        maxX, minY, maxU, minV, color3
+    )
+
+    fun drawTexturedQuad(
+        texture: GpuTexture2D,
+        x0: Float, y0: Float, u0: Float, v0: Float,
+        x1: Float, y1: Float, u1: Float, v1: Float,
+        x2: Float, y2: Float, u2: Float, v2: Float,
+        x3: Float, y3: Float, u3: Float, v3: Float,
+        color: Color
+    ) = drawTexturedQuadGradient(
+        texture,
+        x0, y0, u0, v0, color,
+        x1, y1, u1, v1, color,
+        x2, y2, u2, v2, color,
+        x3, y3, u3, v3, color
+    )
+
+    /**
+     * Draws as two triangles (0, 1, 2 and 2, 3, 0), so a non-parallelogram with a gradient will look weird and be dependent on vertex order.
+     */
+    fun drawTexturedQuadGradient(
+        texture: GpuTexture2D,
+        x0: Float, y0: Float, u0: Float, v0: Float, color0: Color,
+        x1: Float, y1: Float, u1: Float, v1: Float, color1: Color,
+        x2: Float, y2: Float, u2: Float, v2: Float, color2: Color,
+        x3: Float, y3: Float, u3: Float, v3: Float, color3: Color
+    )
+
     fun drawRoundedBox(
         minX: Float, minY: Float,
         maxX: Float, maxY: Float,
@@ -78,21 +138,11 @@ interface GuiContext {
         color: Color
     )
 
-    fun interface BatchedDrawRenderer {
-        fun render(context: RenderContext, vertexArray: GpuVertexArray, writtenQuads: Int)
-    }
-
-    interface BatchedDraw : AutoCloseable {
-        fun writeQuad(data: ByteBuffer.() -> Unit)
-
-        fun flush()
-    }
-
-    fun drawBatched(format: GpuVertexFormat, renderer: BatchedDrawRenderer): BatchedDraw
-
     fun drawText(text: CharSequence, position: ElementOffset) = drawText(StyledTextSupplier.Single(text), position)
 
     fun drawText(text: StyledTextSupplier, position: ElementOffset)
 
     fun clear(color: Color)
+
+    fun flush()
 }

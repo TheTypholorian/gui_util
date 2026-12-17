@@ -18,6 +18,8 @@ object GuiVertexFormats {
     @JvmField
     val quad = GpuVertexFormat(positionElement, colorElement)
     @JvmField
+    val texturedQuad = GpuVertexFormat(positionElement, colorElement, texCoordElement)
+    @JvmField
     val roundedQuad = GpuVertexFormat(positionElement, colorElement, roundingCoordElement)
     @JvmField
     val text = GpuVertexFormat(positionElement, texCoordElement, colorElement)

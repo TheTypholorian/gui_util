@@ -1,7 +1,7 @@
 package net.typho.gui_util.text
 
+import jdk.jfr.internal.Bits.putFloat
 import net.typho.gui_util.GuiContext
-import net.typho.gui_util.GuiVertexFormats
 import net.typho.rendering_util.api.*
 import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.GuiPoint
@@ -212,11 +212,8 @@ class FontFamilyAtlas(
     fun renderText(
         text: StyledTextSupplier,
         context: GuiContext,
-        // TODO pass in extra uniform values
-        textPipeline: RenderPipeline,
         offset: GuiPoint
     ) {
-        val scissor = context.scissor.current()
         var font = getFont(FontStyles.REGULAR)
         var foreground = Color.black
 
@@ -224,40 +221,26 @@ class FontFamilyAtlas(
             @JvmField
             val decoration: TextDecoration<V>,
             @JvmField
-            val value: V,
-            @JvmField
-            var minX1: Float,
-            @JvmField
-            var minY1: Float,
-            @JvmField
-            var minX2: Float,
-            @JvmField
-            var minY2: Float,
+            val value: V
         ) {
-            fun renderBeforeText(maxX: Float, maxY: Float) {
-                decoration.renderBeforeText(
-                    context,
-                    value,
-                    font,
-                    foreground,
-                    minX1 + offset.x,
-                    -minY1 + offset.y + font.descent * font.scale,
-                    maxX + offset.x,
-                    -maxY + offset.y + font.descent * font.scale
-                )
+            fun renderBeforeText(
+                glyph: STBTTPackedchar,
+                minX: Float,
+                minY: Float,
+                maxX: Float,
+                maxY: Float
+            ) {
+                decoration.renderBeforeText(context, value, font, foreground, glyph, minX, minY, maxX, maxY)
             }
 
-            fun renderAfterText(maxX: Float, maxY: Float) {
-                decoration.renderAfterText(
-                    context,
-                    value,
-                    font,
-                    foreground,
-                    minX2 + offset.x,
-                    -minY2 + offset.y + font.descent * font.scale,
-                    maxX + offset.x,
-                    -maxY + offset.y + font.descent * font.scale
-                )
+            fun renderAfterText(
+                glyph: STBTTPackedchar,
+                minX: Float,
+                minY: Float,
+                maxX: Float,
+                maxY: Float
+            ) {
+                decoration.renderBeforeText(context, value, font, foreground, glyph, minX, minY, maxX, maxY)
             }
         }
 
@@ -265,51 +248,13 @@ class FontFamilyAtlas(
         var x = 0f
         var y = 0f
 
-        fun renderDecorationsBeforeText() {
-            decorations.values.forEach { decoration ->
-                decoration.renderBeforeText(x, y - font.lineHeight)
-                decoration.minX1 = x
-                decoration.minY1 = y
-            }
-        }
-
-        fun renderDecorationsAfterText() {
-            decorations.values.forEach { decoration ->
-                decoration.renderAfterText(x, y - font.lineHeight)
-                decoration.minX2 = x
-                decoration.minY2 = y
-            }
-        }
-
-        val textBatch = context.drawBatched(GuiVertexFormats.text) { context, vertexArray, writtenQuads ->
-            renderDecorationsBeforeText()
-            context.createPass(textPipeline).use { pass ->
-                // TODO uniforms
-                pass.vertexArray = vertexArray
-                pass.setUniform("u_Offset", offset + scissor.pos)
-                pass.drawIndexed(GpuPrimitiveType.TRIANGLES, writtenQuads * 6, GpuDataType.UNSIGNED_INT)
-            }
-            renderDecorationsAfterText()
-        }
-
         text.accept(object : StyledTextVisitor {
             override fun accept(text: CharSequence) {
                 text.forEach { char ->
                     when (char) {
                         '\n' -> {
-                            if (decorations.isNotEmpty()) {
-                                textBatch.flush()
-                            }
-
                             x = 0f
                             y += font.lineHeight
-
-                            decorations.values.forEach { decoration ->
-                                decoration.minX1 = x
-                                decoration.minY1 = y
-                                decoration.minX2 = x
-                                decoration.minY2 = y
-                            }
                         }
                         '\t' -> {
                             x = font.alignTab(x)
@@ -317,23 +262,40 @@ class FontFamilyAtlas(
                         else -> {
                             val glyph = font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")
 
-                            val x0 = x + glyph.xoff()
-                            val y0 = -(y + glyph.yoff())
-                            val x1 = x + glyph.xoff2()
-                            val y1 = -(y + glyph.yoff2())
+                            val minX = x + glyph.xoff()
+                            val minY = -(y + glyph.yoff())
+                            val maxX = x + glyph.xoff2()
+                            val maxY = -(y + glyph.yoff2())
 
                             x += glyph.xadvance()
 
-                            val u0 = glyph.x0() / this@FontFamilyAtlas.width.toFloat()
-                            val v0 = glyph.y0() / height.toFloat()
-                            val u1 = glyph.x1() / this@FontFamilyAtlas.width.toFloat()
-                            val v1 = glyph.y1() / height.toFloat()
+                            val minU = glyph.x0() / this@FontFamilyAtlas.width.toFloat()
+                            val minV = glyph.y0() / height.toFloat()
+                            val maxU = glyph.x1() / this@FontFamilyAtlas.width.toFloat()
+                            val maxV = glyph.y1() / height.toFloat()
+
+                            decorations.values.forEach {
+                                it.renderBeforeText(glyph, minX, minY, maxX, maxY)
+                            }
+
+                            context.drawTexturedBox(
+                                texture,
+                                minX, minY,
+                                maxX, maxY,
+                                minU, minV,
+                                maxU, maxV,
+                                foreground
+                            )
 
                             textBatch.writeQuad {
-                                putFloat(x0).putFloat(y0).putFloat(0f).putFloat(u0).putFloat(v0).putColor(foreground)
-                                putFloat(x1).putFloat(y0).putFloat(0f).putFloat(u1).putFloat(v0).putColor(foreground)
-                                putFloat(x1).putFloat(y1).putFloat(0f).putFloat(u1).putFloat(v1).putColor(foreground)
-                                putFloat(x0).putFloat(y1).putFloat(0f).putFloat(u0).putFloat(v1).putColor(foreground)
+                                putFloat(minX).putFloat(minY).putFloat(0f).putFloat(minU).putFloat(minV).putColor(foreground)
+                                putFloat(maxX).putFloat(minY).putFloat(0f).putFloat(maxU).putFloat(minV).putColor(foreground)
+                                putFloat(maxX).putFloat(maxY).putFloat(0f).putFloat(maxU).putFloat(maxV).putColor(foreground)
+                                putFloat(minX).putFloat(maxY).putFloat(0f).putFloat(minU).putFloat(maxV).putColor(foreground)
+                            }
+
+                            decorations.values.forEach {
+                                it.renderAfterText(glyph, minX, minY, maxX, maxY)
                             }
                         }
                     }

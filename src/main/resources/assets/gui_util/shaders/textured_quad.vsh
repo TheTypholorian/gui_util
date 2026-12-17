@@ -3,14 +3,14 @@
 #include "include/pixels_to_position.glsl"
 
 in vec3 a_Position;
-in vec2 a_TexCoord;
 in vec4 a_Color;
+in vec2 a_TexCoord;
 
-out vec2 v_TexCoord;
 out vec4 v_Color;
+out vec2 v_TexCoord;
 
 void main() {
     gl_Position = pixelsToPosition(a_Position);
-    v_TexCoord = a_TexCoord;
     v_Color = a_Color;
+    v_TexCoord = a_TexCoord;
 }
