@@ -67,7 +67,15 @@ class ShaderLoader(
                     tessEvaluation?.let { put(GpuShaderType.TESS_EVALUATION, it.loadShader(defines)) }
                     tessControl?.let { put(GpuShaderType.TESS_CONTROL, it.loadShader(defines)) }
                     compute?.let { put(GpuShaderType.COMPUTE, it.loadShader(defines)) }
-                }
+                },
+                buildString {
+                    vertex?.let { append("vertex=$it ") }
+                    fragment?.let { append("fragment=$it ") }
+                    geometry?.let { append("geometry=$it ") }
+                    tessEvaluation?.let { append("tessEvaluation=$it ") }
+                    tessControl?.let { append("tessControl=$it ") }
+                    compute?.let { append("compute=$it ") }
+                }.trim()
             )
         }
     }

@@ -8,6 +8,7 @@ import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
 import net.typho.rendering_util.util.*
+import org.joml.Vector2f
 import java.nio.ByteBuffer
 
 abstract class GuiContextImpl(
@@ -32,6 +33,13 @@ abstract class GuiContextImpl(
         fragment = "assets/gui_util/shaders/quad.fsh"
     )))
     @JvmField
+    val roundedQuadPipeline = parent.createPipeline(RenderSetup(shaders.get(
+        GuiVertexFormats.roundedQuad,
+        listOf("f_Color"),
+        vertex = "assets/gui_util/shaders/rounded_quad.vsh",
+        fragment = "assets/gui_util/shaders/rounded_quad.fsh"
+    )))
+    @JvmField
     val textPipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.text,
         listOf("f_Color"),
@@ -49,6 +57,8 @@ abstract class GuiContextImpl(
 
     @JvmField
     val tempQuadBuffer = getTempBuffer(GuiVertexFormats.quad)
+    @JvmField
+    val tempRoundedQuadBuffer = getTempBuffer(GuiVertexFormats.roundedQuad)
 
     override fun drawQuadGradient(
         x0: Float, y0: Float, color0: Color,
@@ -58,16 +68,41 @@ abstract class GuiContextImpl(
     ) {
         val scissor = scissor.current()
         parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempQuadBuffer.vertexBuffer.slice()) {
-            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putColor(color0)
-            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putColor(color1)
-            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putColor(color2)
-            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putColor(color3)
+            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putFloat(0f).putColor(color0)
+            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putFloat(0f).putColor(color1)
+            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putFloat(0f).putColor(color2)
+            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putFloat(0f).putColor(color3)
         }
         parent.createPass(quadPipeline).use { pass ->
             pass.vertexArray = tempQuadBuffer.get()
             pass.setUniform("u_ScreenSize", framebufferSize)
             pass.setUniform("u_Offset", GuiPoint.zero)
             pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
+        }
+    }
+
+    override fun drawRoundedBox(
+        minX: Float,
+        minY: Float,
+        maxX: Float,
+        maxY: Float,
+        radiusX: Float,
+        radiusY: Float,
+        color: Color
+    ) {
+        val scissor = scissor.current()
+        parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempRoundedQuadBuffer.vertexBuffer.slice()) {
+            putFloat(minX + scissor.minX).putFloat(minY + scissor.minY).putFloat(0f).putColor(color).putFloat(0f).putFloat(0f)
+            putFloat(minX + scissor.minX).putFloat(maxY + scissor.minY).putFloat(0f).putColor(color).putFloat(0f).putFloat(maxY - minY)
+            putFloat(maxX + scissor.minX).putFloat(maxY + scissor.minY).putFloat(0f).putColor(color).putFloat(maxX - minX).putFloat(maxY - minY)
+            putFloat(maxX + scissor.minX).putFloat(minY + scissor.minY).putFloat(0f).putColor(color).putFloat(maxX - minX).putFloat(0f)
+        }
+        parent.createPass(roundedQuadPipeline).use { pass ->
+            pass.vertexArray = tempRoundedQuadBuffer.get()
+            pass.setUniform("u_ScreenSize", framebufferSize)
+            pass.setUniform("u_RectangleSize", Vector2f(maxX - minX, maxY - minY))
+            pass.setUniform("u_CornerRadius", Vector2f(radiusX, radiusY))
+            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempRoundedQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
         }
     }
 

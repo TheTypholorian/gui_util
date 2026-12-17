@@ -330,10 +330,10 @@ class FontFamilyAtlas(
                             val v1 = glyph.y1() / height.toFloat()
 
                             textBatch.writeQuad {
-                                putFloat(x0).putFloat(y0).putFloat(u0).putFloat(v0).putColor(foreground)
-                                putFloat(x1).putFloat(y0).putFloat(u1).putFloat(v0).putColor(foreground)
-                                putFloat(x1).putFloat(y1).putFloat(u1).putFloat(v1).putColor(foreground)
-                                putFloat(x0).putFloat(y1).putFloat(u0).putFloat(v1).putColor(foreground)
+                                putFloat(x0).putFloat(y0).putFloat(0f).putFloat(u0).putFloat(v0).putColor(foreground)
+                                putFloat(x1).putFloat(y0).putFloat(0f).putFloat(u1).putFloat(v0).putColor(foreground)
+                                putFloat(x1).putFloat(y1).putFloat(0f).putFloat(u1).putFloat(v1).putColor(foreground)
+                                putFloat(x0).putFloat(y1).putFloat(0f).putFloat(u0).putFloat(v1).putColor(foreground)
                             }
                         }
                     }

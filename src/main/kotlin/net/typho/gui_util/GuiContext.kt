@@ -65,6 +65,13 @@ interface GuiContext {
         x3: Float, y3: Float, color3: Color
     )
 
+    fun drawRoundedBox(
+        minX: Float, minY: Float,
+        maxX: Float, maxY: Float,
+        radiusX: Float, radiusY: Float,
+        color: Color
+    )
+
     fun interface BatchedDrawRenderer {
         fun render(context: RenderContext, vertexArray: GpuVertexArray, writtenQuads: Int)
     }
