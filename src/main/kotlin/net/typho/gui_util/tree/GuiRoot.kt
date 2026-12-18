@@ -1,6 +1,6 @@
 package net.typho.gui_util.tree
 
-import net.typho.gui_util.GuiContext
+import net.typho.gui_util.context.GuiContext
 
 abstract class GuiRoot : GuiBranch() {
     abstract val guiContext: GuiContext

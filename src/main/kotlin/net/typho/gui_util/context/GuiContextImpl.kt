@@ -1,5 +1,6 @@
-package net.typho.gui_util
+package net.typho.gui_util.context
 
+import net.typho.gui_util.GuiVertexFormats
 import net.typho.gui_util.resources.FontLoader
 import net.typho.gui_util.resources.ShaderLoader
 import net.typho.gui_util.text.StyledTextSupplier
@@ -8,9 +9,6 @@ import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
 import net.typho.rendering_util.util.*
-import org.joml.Matrix4f
-import org.joml.Matrix4fc
-import org.joml.Vector2f
 import java.nio.ByteBuffer
 
 abstract class GuiContextImpl(
@@ -26,91 +24,12 @@ abstract class GuiContextImpl(
     }
 
     abstract val framebufferSize: GuiSize
-    protected abstract val transform: Matrix4fc
-
-    class PixelInfoBuffer(
-        context: RenderContext
-    ) : GpuUniformBuffer(
-        context,
-        GlBufferUsage.DYNAMIC_DRAW,
-        UniformType.Matrix4,
-        UniformType.Int2,
-        UniformType.Int2
-    ) {
-        fun set(
-            transform: Matrix4fc,
-            size: GuiSize,
-            offset: GuiPoint
-        ) {
-            set(0, transform)
-            set(1, size.toVector2i())
-            set(2, offset.toVector2i())
-        }
-    }
-
-    class RoundedRectangleInfoBuffer(
-        context: RenderContext
-    ) : GpuUniformBuffer(
-        context,
-        GlBufferUsage.DYNAMIC_DRAW,
-        UniformType.Float2,
-        UniformType.Float2
-    ) {
-        fun set(
-            width: Float,
-            height: Float,
-            radiusX: Float,
-            radiusY: Float
-        ) {
-            set(0, Vector2f(width, height))
-            set(1, Vector2f(radiusX, radiusY))
-        }
-    }
-
-    class CircleInfoBuffer(
-        context: RenderContext
-    ) : GpuUniformBuffer(
-        context,
-        GlBufferUsage.DYNAMIC_DRAW,
-        UniformType.Float2
-    ) {
-        fun set(
-            radiusX: Float,
-            radiusY: Float
-        ) {
-            set(0, Vector2f(radiusX, radiusY))
-        }
-    }
-
-    open class QuadShaderInterface(
-        context: RenderContext,
-        shader: GpuShader<*>
-    ) : ShaderInterface {
-        @JvmField
-        val pixelInfo = shader.attachUniform("u_PixelInfo", PixelInfoBuffer(context))
-    }
-
-    open class RoundedQuadShaderInterface(
-        context: RenderContext,
-        shader: GpuShader<*>
-    ) : QuadShaderInterface(context, shader) {
-        @JvmField
-        val rectangleInfo = shader.attachUniform("u_RectangleInfo", RoundedRectangleInfoBuffer(context))
-    }
-
-    open class CircleShaderInterface(
-        context: RenderContext,
-        shader: GpuShader<*>
-    ) : QuadShaderInterface(context, shader) {
-        @JvmField
-        val circleInfo = shader.attachUniform("u_CircleInfo", CircleInfoBuffer(context))
-    }
 
     @JvmField
     val quadPipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.quad,
         listOf("f_Color"),
-        ::QuadShaderInterface,
+        ::GuiQuadShaderInterface,
         vertex = "assets/gui_util/shaders/quad.vsh",
         fragment = "assets/gui_util/shaders/quad.fsh"
     )))
@@ -118,15 +37,24 @@ abstract class GuiContextImpl(
     val texturedQuadPipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.texturedQuad,
         listOf("f_Color"),
-        ::QuadShaderInterface,
+        ::GuiTexturedQuadShaderInterface,
         vertex = "assets/gui_util/shaders/textured_quad.vsh",
         fragment = "assets/gui_util/shaders/textured_quad.fsh"
+    )))
+    @JvmField
+    val singleChannelTexturedQuadPipeline = parent.createPipeline(RenderSetup(shaders.get(
+        GuiVertexFormats.texturedQuad,
+        listOf("f_Color"),
+        ::GuiTexturedQuadShaderInterface,
+        vertex = "assets/gui_util/shaders/textured_quad.vsh",
+        fragment = "assets/gui_util/shaders/textured_quad.fsh",
+        defines = ShaderDefines().define("SINGLE_CHANNEL")
     )))
     @JvmField
     val roundedQuadPipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.roundedQuad,
         listOf("f_Color"),
-        ::RoundedQuadShaderInterface,
+        ::GuiRoundedQuadShaderInterface,
         vertex = "assets/gui_util/shaders/rounded_quad.vsh",
         fragment = "assets/gui_util/shaders/rounded_quad.fsh"
     )))
@@ -134,7 +62,7 @@ abstract class GuiContextImpl(
     val circlePipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.roundedQuad,
         listOf("f_Color"),
-        ::CircleShaderInterface,
+        ::GuiQuadShaderInterface,
         vertex = "assets/gui_util/shaders/rounded_quad.vsh",
         fragment = "assets/gui_util/shaders/circle.fsh"
     )))
@@ -154,6 +82,40 @@ abstract class GuiContextImpl(
     @JvmField
     val tempRoundedQuadBuffer = getTempBuffer(GuiVertexFormats.roundedQuad)
 
+    var currentDraw: BatchedDrawType? = null
+        set(value) {
+            if (field != value) {
+                field?.flush()
+                field = value
+            }
+        }
+    @JvmField
+    val quadBatchedDrawType = BatchedDrawType(GuiVertexFormats.quad) { type, quads ->
+        parent.createPass(quadPipeline).use { pass ->
+            pass.vertexArray = type.buffer.get()
+            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, quads * 6, GpuDataType.UNSIGNED_INT)
+        }
+    }
+    @JvmField
+    val texturedQuadDrawType = TexturedBatchedDrawType(GuiVertexFormats.texturedQuad) { type, quads ->
+        parent.createPass(texturedQuadPipeline).use { pass ->
+            pass.vertexArray = type.buffer.get()
+            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.`interface`.texture.set(type.texture!!)
+            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, quads * 6, GpuDataType.UNSIGNED_INT)
+        }
+    }
+    @JvmField
+    val singleChannelTexturedQuadDrawType = TexturedBatchedDrawType(GuiVertexFormats.texturedQuad) { type, quads ->
+        parent.createPass(singleChannelTexturedQuadPipeline).use { pass ->
+            pass.vertexArray = type.buffer.get()
+            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.`interface`.texture.set(type.texture!!)
+            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, quads * 6, GpuDataType.UNSIGNED_INT)
+        }
+    }
+
     override fun drawQuadGradient(
         x0: Float, y0: Float, color0: Color,
         x1: Float, y1: Float, color1: Color,
@@ -161,16 +123,12 @@ abstract class GuiContextImpl(
         x3: Float, y3: Float, color3: Color
     ) {
         val scissor = scissor.current()
-        parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempQuadBuffer.vertexBuffer.slice()) {
+        currentDraw = quadBatchedDrawType
+        quadBatchedDrawType.writeQuad {
             putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putFloat(0f).putColor(color0)
             putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putFloat(0f).putColor(color1)
             putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putFloat(0f).putColor(color2)
             putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putFloat(0f).putColor(color3)
-        }
-        parent.createPass(quadPipeline).use { pass ->
-            pass.vertexArray = tempQuadBuffer.get()
-            pass.`interface`.pixelInfo.set(transform, framebufferSize, GuiPoint.zero)
-            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
         }
     }
 
@@ -182,16 +140,30 @@ abstract class GuiContextImpl(
         x3: Float, y3: Float, u3: Float, v3: Float, color3: Color
     ) {
         val scissor = scissor.current()
-        parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempTexturedQuadBuffer.vertexBuffer.slice()) {
-            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putFloat(0f).putFloat(u0).putFloat(v0).putColor(color0)
-            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putFloat(0f).putFloat(u1).putFloat(v1).putColor(color1)
-            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putFloat(0f).putFloat(u2).putFloat(v2).putColor(color2)
-            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putFloat(0f).putFloat(u3).putFloat(v3).putColor(color3)
+        currentDraw = texturedQuadDrawType
+        texturedQuadDrawType.writeQuad {
+            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putFloat(0f).putColor(color0).putFloat(u0).putFloat(v0)
+            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putFloat(0f).putColor(color1).putFloat(u1).putFloat(v1)
+            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putFloat(0f).putColor(color2).putFloat(u2).putFloat(v2)
+            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putFloat(0f).putColor(color3).putFloat(u3).putFloat(v3)
         }
-        parent.createPass(texturedQuadPipeline).use { pass ->
-            pass.vertexArray = tempTexturedQuadBuffer.get()
-            pass.`interface`.pixelInfo.set(transform, framebufferSize, GuiPoint.zero)
-            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempTexturedQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
+    }
+
+    override fun drawSingleChannelTexturedQuadGradient(
+        texture: GpuTexture2D,
+        x0: Float, y0: Float, u0: Float, v0: Float, color0: Color,
+        x1: Float, y1: Float, u1: Float, v1: Float, color1: Color,
+        x2: Float, y2: Float, u2: Float, v2: Float, color2: Color,
+        x3: Float, y3: Float, u3: Float, v3: Float, color3: Color
+    ) {
+        val scissor = scissor.current()
+        currentDraw = singleChannelTexturedQuadDrawType
+        singleChannelTexturedQuadDrawType.texture = texture
+        singleChannelTexturedQuadDrawType.writeQuad {
+            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putFloat(0f).putColor(color0).putFloat(u0).putFloat(v0)
+            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putFloat(0f).putColor(color1).putFloat(u1).putFloat(v1)
+            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putFloat(0f).putColor(color2).putFloat(u2).putFloat(v2)
+            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putFloat(0f).putColor(color3).putFloat(u3).putFloat(v3)
         }
     }
 
@@ -213,9 +185,9 @@ abstract class GuiContextImpl(
         }
         parent.createPass(roundedQuadPipeline).use { pass ->
             pass.vertexArray = tempRoundedQuadBuffer.get()
-            pass.`interface`.pixelInfo.set(transform, framebufferSize, GuiPoint.zero)
+            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
             pass.`interface`.rectangleInfo.set(maxX - minX, maxY - minY, radiusX, radiusY)
-            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempRoundedQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
+            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, 6, GpuDataType.UNSIGNED_INT)
         }
     }
 
@@ -228,53 +200,47 @@ abstract class GuiContextImpl(
     ) {
         val scissor = scissor.current()
         parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempRoundedQuadBuffer.vertexBuffer.slice()) {
-            putFloat(x - radiusX + scissor.minX).putFloat(y - radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(-radiusX).putFloat(-radiusY)
-            putFloat(x - radiusX + scissor.minX).putFloat(y + radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(-radiusX).putFloat(radiusY)
-            putFloat(x + radiusX + scissor.minX).putFloat(y + radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(radiusX).putFloat(radiusY)
-            putFloat(x + radiusX + scissor.minX).putFloat(y - radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(radiusX).putFloat(-radiusY)
+            putFloat(x - radiusX + scissor.minX).putFloat(y - radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(-1f).putFloat(-1f)
+            putFloat(x - radiusX + scissor.minX).putFloat(y + radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(-1f).putFloat(1f)
+            putFloat(x + radiusX + scissor.minX).putFloat(y + radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(1f).putFloat(1f)
+            putFloat(x + radiusX + scissor.minX).putFloat(y - radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(1f).putFloat(-1f)
         }
         parent.createPass(circlePipeline).use { pass ->
             pass.vertexArray = tempRoundedQuadBuffer.get()
-            pass.`interface`.pixelInfo.set(transform, framebufferSize, GuiPoint.zero)
-            pass.`interface`.circleInfo.set(radiusX, radiusY)
-            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, tempRoundedQuadBuffer.indexCount, GpuDataType.UNSIGNED_INT)
+            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.drawIndexed(GpuPrimitiveType.TRIANGLES, 6, GpuDataType.UNSIGNED_INT)
         }
     }
 
-    abstract inner class BatchedDraw(
+    open inner class BatchedDrawType(
         @JvmField
-        val format: GpuVertexFormat
+        val format: GpuVertexFormat,
+        @JvmField
+        val draw: (type: BatchedDrawType, quads: Int) -> Unit
     ) : AutoCloseable {
         @JvmField
         val buffer = getTempBuffer(format)
+        @JvmField
+        val quadSize = format * 4
         var mapped: GpuBuffer.Mapped? = null
             protected set
         var written = 0
             protected set
 
-        protected abstract fun draw(context: RenderContext, vertexArray: GpuVertexArray, quads: Int)
-
-        // TODO persistent mapping
-        fun map() = mapped ?: parent.mapBuffer(GlBufferTarget.ARRAY_BUFFER, buffer.vertexBuffer.slice()).also { mapped = it }
-
         fun flush() {
             if (written > 0) {
                 mapped?.close()
                 mapped = null
-                draw(parent, buffer.get(), written)
+                draw(this, written)
                 written = 0
             }
         }
 
         fun writeQuad(data: ByteBuffer.() -> Unit) {
-            val buffer = map()
-            val position = buffer.data.position()
-            data(buffer.data)
-            val bytesWritten = buffer.data.position() - position
-
-            if (bytesWritten != this.buffer.format.stride * 4) {
-                throw IllegalStateException("One quad of format ${this.buffer.format} should be ${this.buffer.format.stride * 4} bytes, got $bytesWritten")
-            }
+            // TODO persistent mapping
+            val mapped = mapped ?: parent.mapBuffer(GlBufferTarget.ARRAY_BUFFER, buffer.vertexBuffer.slice()).also { mapped = it }
+            mapped.data.position(written * quadSize)
+            data(mapped.data)
 
             written++
 
@@ -290,12 +256,24 @@ abstract class GuiContextImpl(
         }
     }
 
+    open inner class TexturedBatchedDrawType(
+        format: GpuVertexFormat,
+        draw: (type: TexturedBatchedDrawType, quads: Int) -> Unit
+    ) : BatchedDrawType(format, { type, quads -> draw(type as TexturedBatchedDrawType, quads) }) {
+        var texture: GpuTexture2D? = null
+            set(value) {
+                if (field != value) {
+                    flush()
+                    field = value
+                }
+            }
+    }
+
     fun getFont() = fonts.get("assets/gui_util/fonts/JetBrainsMono", 22f)
 
     override fun drawText(text: StyledTextSupplier, position: ElementOffset) {
         val font = getFont()
-        val offset = position.getOffset(Anchor.TOP_LEFT, font.getTextBounds(text))
-        font.renderText(text, this, offset)
+        font.renderText(text, this, position.getOffset(Anchor.TOP_LEFT, font.getTextBounds(text)))
     }
 
     override fun clear(color: Color) {
@@ -303,7 +281,7 @@ abstract class GuiContextImpl(
     }
 
     override fun flush() {
-        TODO("Not yet implemented")
+        currentDraw = null
     }
 
     override fun close() {
@@ -320,6 +298,5 @@ abstract class GuiContextImpl(
             get() = window.scissor!!
         override val framebufferSize: GuiSize
             get() = window.framebufferSize
-        override val transform = Matrix4f()
     }
 }

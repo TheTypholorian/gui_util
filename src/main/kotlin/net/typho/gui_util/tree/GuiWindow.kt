@@ -1,7 +1,7 @@
 package net.typho.gui_util.tree
 
-import net.typho.gui_util.GuiContext
-import net.typho.gui_util.GuiContextImpl
+import net.typho.gui_util.context.GuiContext
+import net.typho.gui_util.context.GuiContextImpl
 import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlContextBuilder
@@ -52,8 +52,9 @@ open class GuiWindow(
         if (dirty) {
             dirty = false
             draw(guiContext)
-            guiContext.fonts.tickCleanup()
+            guiContext.flush()
             window.swapBuffers()
+            guiContext.fonts.tickCleanup()
         }
     }
 

@@ -1,6 +1,6 @@
 package net.typho.gui_util.tree
 
-import net.typho.gui_util.GuiContext
+import net.typho.gui_util.context.GuiContext
 import net.typho.gui_util.text.StyledTextSupplier
 import net.typho.rendering_util.util.Anchor
 import net.typho.rendering_util.util.Color
@@ -36,8 +36,8 @@ open class GuiButton(
 
     override fun draw(context: GuiContext) {
         context.clear(Color.green)
-        context.drawRoundedBox(0f, 0f, bounds.width.toFloat(), bounds.height.toFloat(), 20f, 20f, if (hovered) hoveredColor else color)
-        context.drawCircle(30f, 30f, 15f, 8f, Color.magenta)
+        context.drawRoundedBox(0f, 0f, bounds.width.toFloat(), bounds.height.toFloat(), 50f, 100f, if (hovered) hoveredColor else color)
+        context.drawCircle(60f, 70f, 45f, 24f, Color.magenta)
         text?.let { context.drawText(it, Anchor.MIDDLE of bounds.size moves Anchor.MIDDLE) }
     }
 

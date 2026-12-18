@@ -1,12 +1,13 @@
 package net.typho.gui_util.text
 
-import jdk.jfr.internal.Bits.putFloat
-import net.typho.gui_util.GuiContext
-import net.typho.rendering_util.api.*
+import net.typho.gui_util.context.GuiContext
+import net.typho.rendering_util.api.GpuTexture2D
+import net.typho.rendering_util.api.GpuTextureReadFormat
+import net.typho.rendering_util.api.GpuTextureStorageFormat
+import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.GuiPoint
 import net.typho.rendering_util.util.GuiSize
-import net.typho.rendering_util.util.putColor
 import org.lwjgl.stb.STBTTFontinfo
 import org.lwjgl.stb.STBTTPackContext
 import org.lwjgl.stb.STBTTPackedchar
@@ -167,34 +168,30 @@ class FontFamilyAtlas(
         var currentLineHeight = 0f
         var width = 0f
         var x = 0f
-        var style = FontStyles.REGULAR
+        var font = getFont(FontStyles.REGULAR)
+
+        fun flush() {
+            width = max(width, x)
+            x = 0f
+            height += currentLineHeight
+            currentLineHeight = font.lineHeight
+        }
 
         text.accept(object : StyledTextVisitor {
             override fun accept(text: CharSequence) {
-                val font = getFont(style)
-
                 text.forEach { char ->
                     currentLineHeight = max(currentLineHeight, font.lineHeight)
 
                     when (char) {
-                        '\n' -> {
-                            width = max(width, x)
-                            x = 0f
-                            height += currentLineHeight
-                            currentLineHeight = 0f
-                        }
-                        '\t' -> {
-                            x = font.alignTab(x)
-                        }
-                        else -> {
-                            x += (font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")).xadvance()
-                        }
+                        '\n' -> flush()
+                        '\t' -> x = font.alignTab(x)
+                        else -> x += (font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")).xadvance()
                     }
                 }
             }
 
             override fun setStyle(value: String) {
-                style = value
+                font = getFont(value)
             }
 
             override fun setColor(value: Color) {
@@ -204,16 +201,11 @@ class FontFamilyAtlas(
             }
         })
 
-        height += currentLineHeight
-        width = max(width, x)
+        flush()
         return GuiSize.Impl(width.toInt(), height.toInt())
     }
 
-    fun renderText(
-        text: StyledTextSupplier,
-        context: GuiContext,
-        offset: GuiPoint
-    ) {
+    fun renderText(text: StyledTextSupplier, context: GuiContext, origin: GuiPoint) {
         var font = getFont(FontStyles.REGULAR)
         var foreground = Color.black
 
@@ -223,38 +215,26 @@ class FontFamilyAtlas(
             @JvmField
             val value: V
         ) {
-            fun renderBeforeText(
-                glyph: STBTTPackedchar,
-                minX: Float,
-                minY: Float,
-                maxX: Float,
-                maxY: Float
-            ) {
-                decoration.renderBeforeText(context, value, font, foreground, glyph, minX, minY, maxX, maxY)
+            fun renderBeforeText(glyph: STBTTPackedchar, x: Float, y: Float) {
+                decoration.renderBeforeText(context, value, font, foreground, glyph, x, y)
             }
 
-            fun renderAfterText(
-                glyph: STBTTPackedchar,
-                minX: Float,
-                minY: Float,
-                maxX: Float,
-                maxY: Float
-            ) {
-                decoration.renderBeforeText(context, value, font, foreground, glyph, minX, minY, maxX, maxY)
+            fun renderAfterText(glyph: STBTTPackedchar, x: Float, y: Float) {
+                decoration.renderAfterText(context, value, font, foreground, glyph, x, y)
             }
         }
 
         val decorations = mutableMapOf<TextDecoration<*>, DecorationTracker<*>>()
-        var x = 0f
-        var y = 0f
+        var x = origin.x.toFloat()
+        var y = origin.y.toFloat()
 
         text.accept(object : StyledTextVisitor {
             override fun accept(text: CharSequence) {
                 text.forEach { char ->
                     when (char) {
                         '\n' -> {
-                            x = 0f
-                            y += font.lineHeight
+                            x = origin.x.toFloat()
+                            y -= font.lineHeight
                         }
                         '\t' -> {
                             x = font.alignTab(x)
@@ -263,11 +243,9 @@ class FontFamilyAtlas(
                             val glyph = font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")
 
                             val minX = x + glyph.xoff()
-                            val minY = -(y + glyph.yoff())
+                            val minY = y - glyph.yoff()
                             val maxX = x + glyph.xoff2()
-                            val maxY = -(y + glyph.yoff2())
-
-                            x += glyph.xadvance()
+                            val maxY = y - glyph.yoff2()
 
                             val minU = glyph.x0() / this@FontFamilyAtlas.width.toFloat()
                             val minV = glyph.y0() / height.toFloat()
@@ -275,10 +253,10 @@ class FontFamilyAtlas(
                             val maxV = glyph.y1() / height.toFloat()
 
                             decorations.values.forEach {
-                                it.renderBeforeText(glyph, minX, minY, maxX, maxY)
+                                it.renderBeforeText(glyph, x, y)
                             }
 
-                            context.drawTexturedBox(
+                            context.drawSingleChannelTexturedBox(
                                 texture,
                                 minX, minY,
                                 maxX, maxY,
@@ -287,16 +265,11 @@ class FontFamilyAtlas(
                                 foreground
                             )
 
-                            textBatch.writeQuad {
-                                putFloat(minX).putFloat(minY).putFloat(0f).putFloat(minU).putFloat(minV).putColor(foreground)
-                                putFloat(maxX).putFloat(minY).putFloat(0f).putFloat(maxU).putFloat(minV).putColor(foreground)
-                                putFloat(maxX).putFloat(maxY).putFloat(0f).putFloat(maxU).putFloat(maxV).putColor(foreground)
-                                putFloat(minX).putFloat(maxY).putFloat(0f).putFloat(minU).putFloat(maxV).putColor(foreground)
+                            decorations.values.forEach {
+                                it.renderAfterText(glyph, x, y)
                             }
 
-                            decorations.values.forEach {
-                                it.renderAfterText(glyph, minX, minY, maxX, maxY)
-                            }
+                            x += glyph.xadvance()
                         }
                     }
                 }
@@ -314,11 +287,9 @@ class FontFamilyAtlas(
                 if (value == null) {
                     decorations.remove(type)
                 } else {
-                    decorations[type] = DecorationTracker(type, value, x, y, x, y)
+                    decorations[type] = DecorationTracker(type, value)
                 }
             }
         })
-
-        textBatch.close()
     }
 }

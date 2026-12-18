@@ -1,6 +1,6 @@
 package net.typho.gui_util.tree
 
-import net.typho.gui_util.GuiContext
+import net.typho.gui_util.context.GuiContext
 import net.typho.rendering_util.util.GuiRect
 
 abstract class GuiLeaf : AutoCloseable {

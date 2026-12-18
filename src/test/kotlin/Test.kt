@@ -1,3 +1,4 @@
+
 import net.typho.gui_util.text.FontStyles
 import net.typho.gui_util.text.HighlightTextDecoration
 import net.typho.gui_util.text.UnderlineTextDecoration
@@ -28,7 +29,7 @@ fun main() {
             visitor.accept("Testing just italic...\n")
             visitor.setStyle(FontStyles.REGULAR)
 
-            visitor.setColor(Color.yellow)
+            visitor.setColor(Color.orange)
             visitor.accept("Testing foreground color...\n")
             visitor.setColor(Color.white)
 
@@ -43,18 +44,18 @@ fun main() {
             visitor.accept("T")
             visitor.setStyle(FontStyles.BOLD)
             visitor.accept("e")
-            visitor.setStyle(FontStyles.BOLD_ITALIC)
-            visitor.accept("s")
             visitor.setStyle(FontStyles.ITALIC)
+            visitor.accept("s")
+            visitor.setStyle(FontStyles.BOLD_ITALIC)
             visitor.accept("t")
-            visitor.setColor(Color.yellow)
+            visitor.setColor(Color.orange)
             visitor.accept("i")
             visitor.setDecoration(HighlightTextDecoration, Color.blue)
             visitor.accept("n")
             visitor.enableDecoration(UnderlineTextDecoration)
             visitor.accept("g")
 
-            visitor.accept(" all at once\n")
+            visitor.accept(" all at once")
         },
         Color.gray,
         Color.cyan

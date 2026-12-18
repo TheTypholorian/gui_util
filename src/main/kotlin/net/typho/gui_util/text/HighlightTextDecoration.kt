@@ -1,7 +1,8 @@
 package net.typho.gui_util.text
 
-import net.typho.gui_util.GuiContext
+import net.typho.gui_util.context.GuiContext
 import net.typho.rendering_util.util.Color
+import org.lwjgl.stb.STBTTPackedchar
 
 object HighlightTextDecoration : TextDecoration<Color> {
     override fun renderBeforeText(
@@ -9,12 +10,11 @@ object HighlightTextDecoration : TextDecoration<Color> {
         data: Color,
         font: FontFamilyAtlas.Font,
         foreground: Color,
-        minX: Float,
-        minY: Float,
-        maxX: Float,
-        maxY: Float
+        glyph: STBTTPackedchar,
+        x: Float,
+        y: Float
     ) {
-        context.drawBox(minX, minY, maxX, maxY, data)
+        context.drawBox(x, y + font.descent * font.scale, x + glyph.xadvance(), y + font.ascent * font.scale, data)
     }
 
     override fun renderAfterText(
@@ -22,10 +22,9 @@ object HighlightTextDecoration : TextDecoration<Color> {
         data: Color,
         font: FontFamilyAtlas.Font,
         foreground: Color,
-        minX: Float,
-        minY: Float,
-        maxX: Float,
-        maxY: Float
+        glyph: STBTTPackedchar,
+        x: Float,
+        y: Float
     ) {
     }
 }
