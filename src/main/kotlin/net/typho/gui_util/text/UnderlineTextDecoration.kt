@@ -4,10 +4,10 @@ import net.typho.gui_util.context.GuiContext
 import net.typho.rendering_util.util.Color
 import org.lwjgl.stb.STBTTPackedchar
 
-object UnderlineTextDecoration : TextDecoration<Unit> {
+object UnderlineTextDecoration : TextDecoration<Color?> {
     override fun renderBeforeText(
         context: GuiContext,
-        data: Unit,
+        data: Color?,
         font: FontFamilyAtlas.Font,
         foreground: Color,
         glyph: STBTTPackedchar,
@@ -18,15 +18,14 @@ object UnderlineTextDecoration : TextDecoration<Unit> {
 
     override fun renderAfterText(
         context: GuiContext,
-        data: Unit,
+        data: Color?,
         font: FontFamilyAtlas.Font,
         foreground: Color,
         glyph: STBTTPackedchar,
         x: Float,
         y: Float
     ) {
-        // stb doesn't provide underline metrics so this is good enough
-        val y = y + font.descent * font.scale
-        context.drawBox(x, y + 3, x + glyph.xadvance(), y + 2, foreground)
+        val y = y + font.underlineOffset * font.scale
+        context.drawBox(x, y, x + glyph.xadvance(), y + font.underlineHeight * font.scale, data ?: foreground)
     }
 }

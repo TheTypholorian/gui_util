@@ -4,7 +4,7 @@ import net.typho.gui_util.context.GuiContext
 import net.typho.rendering_util.util.Color
 import org.lwjgl.stb.STBTTPackedchar
 
-interface TextDecoration<V : Any> {
+interface TextDecoration<V> {
     fun renderBeforeText(
         context: GuiContext,
         data: V,

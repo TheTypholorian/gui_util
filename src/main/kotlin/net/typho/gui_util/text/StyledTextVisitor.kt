@@ -3,7 +3,7 @@ package net.typho.gui_util.text
 import net.typho.rendering_util.util.Color
 
 interface StyledTextVisitor {
-    fun accept(text: CharSequence)
+    fun visit(text: CharSequence)
 
     /**
      * Default style names can be found in [FontStyles], and should be in PascalCase.
@@ -16,9 +16,9 @@ interface StyledTextVisitor {
 
     fun setColor(value: Color)
 
-    fun <V : Any> setDecoration(type: TextDecoration<V>, value: V?)
+    fun <V> enableDecoration(type: TextDecoration<V>, value: V)
 
-    fun enableDecoration(type: TextDecoration<Unit>) = setDecoration(type, Unit)
+    fun <V : Any> enableDecoration(type: TextDecoration<V?>) = enableDecoration(type, null)
 
-    fun disableDecoration(type: TextDecoration<*>) = setDecoration(type, null)
+    fun disableDecoration(type: TextDecoration<*>)
 }

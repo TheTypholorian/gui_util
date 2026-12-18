@@ -39,6 +39,10 @@ class FontFamilyAtlas(
         @JvmField
         val lineGap: Int,
         @JvmField
+        val underlineOffset: Int,
+        @JvmField
+        val underlineHeight: Int,
+        @JvmField
         val scale: Float,
         @JvmField
         val lineHeight: Float
@@ -91,6 +95,21 @@ class FontFamilyAtlas(
     @JvmField
     val styles = files.mapValues { loadFont(it.value) }
 
+    fun getUnderlineMetrics(data: ByteBuffer): Pair<Int, Int> {
+        val count = data.getShort(data.position() + 4).toInt() and 0xFFFF
+
+        for (index in 0 until count) {
+            val offset = data.position() + 12 + index * 16
+
+            if (data.getInt(offset) == 0x706F7374) {
+                val table = data.getInt(offset + 8)
+                return data.getShort(table + 8).toInt() to data.getShort(table + 10).toInt()
+            }
+        }
+
+        throw IllegalArgumentException("Font does not have underline metrics")
+    }
+
     fun loadFont(file: FontFileInfo): Font {
         val info = STBTTFontinfo.malloc()
 
@@ -103,12 +122,16 @@ class FontFamilyAtlas(
         stbtt_GetFontVMetrics(info, pAscent, pDescent, pLineGap)
         val scale = stbtt_ScaleForPixelHeight(info, fontSize)
 
+        val (underlineY, underlineHeight) = getUnderlineMetrics(file.data)
+
         return Font(
             file,
             info,
             pAscent[0],
             pDescent[0],
             pLineGap[0],
+            underlineY,
+            underlineHeight,
             scale,
             (pAscent[0] - pDescent[0] + pLineGap[0]) * scale
         )
@@ -177,8 +200,8 @@ class FontFamilyAtlas(
             currentLineHeight = font.lineHeight
         }
 
-        text.accept(object : StyledTextVisitor {
-            override fun accept(text: CharSequence) {
+        text.render(object : StyledTextVisitor {
+            override fun visit(text: CharSequence) {
                 text.forEach { char ->
                     currentLineHeight = max(currentLineHeight, font.lineHeight)
 
@@ -197,7 +220,10 @@ class FontFamilyAtlas(
             override fun setColor(value: Color) {
             }
 
-            override fun <V : Any> setDecoration(type: TextDecoration<V>, value: V?) {
+            override fun <V> enableDecoration(type: TextDecoration<V>, value: V) {
+            }
+
+            override fun disableDecoration(type: TextDecoration<*>) {
             }
         })
 
@@ -209,7 +235,7 @@ class FontFamilyAtlas(
         var font = getFont(FontStyles.REGULAR)
         var foreground = Color.black
 
-        class DecorationTracker<V : Any>(
+        class DecorationTracker<V>(
             @JvmField
             val decoration: TextDecoration<V>,
             @JvmField
@@ -228,8 +254,8 @@ class FontFamilyAtlas(
         var x = origin.x.toFloat()
         var y = origin.y.toFloat()
 
-        text.accept(object : StyledTextVisitor {
-            override fun accept(text: CharSequence) {
+        text.render(object : StyledTextVisitor {
+            override fun visit(text: CharSequence) {
                 text.forEach { char ->
                     when (char) {
                         '\n' -> {
@@ -283,12 +309,12 @@ class FontFamilyAtlas(
                 foreground = value
             }
 
-            override fun <V : Any> setDecoration(type: TextDecoration<V>, value: V?) {
-                if (value == null) {
-                    decorations.remove(type)
-                } else {
-                    decorations[type] = DecorationTracker(type, value)
-                }
+            override fun <V> enableDecoration(type: TextDecoration<V>, value: V) {
+                decorations[type] = DecorationTracker(type, value)
+            }
+
+            override fun disableDecoration(type: TextDecoration<*>) {
+                decorations.remove(type)
             }
         })
     }

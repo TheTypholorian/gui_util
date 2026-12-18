@@ -3,7 +3,7 @@ package net.typho.gui_util.text
 import net.typho.rendering_util.util.Color
 
 fun interface StyledTextSupplier {
-    fun accept(visitor: StyledTextVisitor)
+    fun render(visitor: StyledTextVisitor)
 
     data class Single(
         @JvmField
@@ -13,10 +13,10 @@ fun interface StyledTextSupplier {
         @JvmField
         val color: Color = Color.black
     ) : StyledTextSupplier {
-        override fun accept(visitor: StyledTextVisitor) {
+        override fun render(visitor: StyledTextVisitor) {
             visitor.setStyle(style)
             visitor.setColor(color)
-            visitor.accept(text)
+            visitor.visit(text)
         }
     }
 }

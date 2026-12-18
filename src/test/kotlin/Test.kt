@@ -15,47 +15,51 @@ fun main() {
     window.children.add(GuiButton(
         { visitor ->
             visitor.setColor(Color.black)
-            visitor.accept("Hello World!\n")
-            visitor.accept("Testing newlines...\n")
-            visitor.accept("X\tTesting tabs...\n")
+            visitor.visit("Hello World!\n")
+            visitor.visit("Testing newlines...\n")
+            visitor.visit("X\tTesting tabs...\n")
 
             visitor.setStyle(FontStyles.BOLD)
-            visitor.accept("Testing bold...\n")
+            visitor.visit("Testing bold...\n")
 
             visitor.setStyle(FontStyles.BOLD_ITALIC)
-            visitor.accept("Testing bold and italic...\n")
+            visitor.visit("Testing bold and italic...\n")
 
             visitor.setStyle(FontStyles.ITALIC)
-            visitor.accept("Testing just italic...\n")
+            visitor.visit("Testing just italic...\n")
             visitor.setStyle(FontStyles.REGULAR)
 
             visitor.setColor(Color.orange)
-            visitor.accept("Testing foreground color...\n")
+            visitor.visit("Testing foreground color...\n")
             visitor.setColor(Color.white)
 
-            visitor.setDecoration(HighlightTextDecoration, Color.blue)
-            visitor.accept("Testing background color...\n")
+            visitor.enableDecoration(HighlightTextDecoration, Color.blue)
+            visitor.visit("Testing background color...\n")
             visitor.disableDecoration(HighlightTextDecoration)
 
             visitor.enableDecoration(UnderlineTextDecoration)
-            visitor.accept("Testing underline...\n")
+            visitor.visit("Testing underline...\n")
             visitor.disableDecoration(UnderlineTextDecoration)
 
-            visitor.accept("T")
-            visitor.setStyle(FontStyles.BOLD)
-            visitor.accept("e")
-            visitor.setStyle(FontStyles.ITALIC)
-            visitor.accept("s")
-            visitor.setStyle(FontStyles.BOLD_ITALIC)
-            visitor.accept("t")
-            visitor.setColor(Color.orange)
-            visitor.accept("i")
-            visitor.setDecoration(HighlightTextDecoration, Color.blue)
-            visitor.accept("n")
-            visitor.enableDecoration(UnderlineTextDecoration)
-            visitor.accept("g")
+            visitor.enableDecoration(UnderlineTextDecoration, Color.magenta)
+            visitor.visit("Testing colored underline...\n")
+            visitor.disableDecoration(UnderlineTextDecoration)
 
-            visitor.accept(" all at once")
+            visitor.visit("T")
+            visitor.setStyle(FontStyles.BOLD)
+            visitor.visit("e")
+            visitor.setStyle(FontStyles.ITALIC)
+            visitor.visit("s")
+            visitor.setStyle(FontStyles.BOLD_ITALIC)
+            visitor.visit("t")
+            visitor.setColor(Color.orange)
+            visitor.visit("i")
+            visitor.enableDecoration(HighlightTextDecoration, Color.blue)
+            visitor.visit("n")
+            visitor.enableDecoration(UnderlineTextDecoration)
+            visitor.visit("g")
+
+            visitor.visit(" all at once")
         },
         Color.gray,
         Color.cyan
