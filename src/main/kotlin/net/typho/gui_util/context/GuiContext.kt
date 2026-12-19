@@ -1,5 +1,6 @@
 package net.typho.gui_util.context
 
+import net.typho.gui_util.text.FontFamily
 import net.typho.gui_util.text.StyledTextSupplier
 import net.typho.rendering_util.api.GpuTexture2D
 import net.typho.rendering_util.api.ScissorStack
@@ -201,9 +202,11 @@ interface GuiContext {
         color: Color
     )
 
-    fun drawText(text: CharSequence, position: ElementOffset) = drawText(StyledTextSupplier.Single(text), position)
+    fun getFont(family: String, fontSize: Float): FontFamily
 
-    fun drawText(text: StyledTextSupplier, position: ElementOffset)
+    fun drawText(text: CharSequence, family: FontFamily, position: ElementOffset) = drawText(StyledTextSupplier.Single(text), family, position)
+
+    fun drawText(text: StyledTextSupplier, family: FontFamily, position: ElementOffset)
 
     fun clear(color: Color)
 

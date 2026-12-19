@@ -2,6 +2,7 @@ package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
 import net.typho.gui_util.context.GuiContextImpl
+import net.typho.gui_util.resources.ResourceLoader
 import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlContextBuilder
@@ -11,18 +12,20 @@ import net.typho.rendering_util.util.GuiSize
 
 open class GuiWindow(
     @JvmField
-    val window: GlfwWindow<out RenderContext>
+    val window: GlfwWindow<out RenderContext>,
+    resources: ResourceLoader
 ) : GuiRoot() {
     // TODO
     override var bounds: GuiRect
         get() = GuiRect.Size(window.framebufferSize)
         set(value) = throw UnsupportedOperationException()
-    override val guiContext = GuiContextImpl.ToWindow(window)
+    override val guiContext = GuiContextImpl.ToWindow(window, resources)
 
-    constructor(size: GuiSize, title: String) : this(
+    constructor(size: GuiSize, title: String, resources: ResourceLoader) : this(
         GlfwWindow.Builder(size, title)
             .depthBits(0) // TODO
-            .buildOpenGL(GlContextBuilder().debug(true))
+            .buildOpenGL(GlContextBuilder().debug(true)),
+        resources
     )
 
     init {

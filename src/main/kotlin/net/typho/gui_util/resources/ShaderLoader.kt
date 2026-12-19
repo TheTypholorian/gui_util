@@ -1,16 +1,14 @@
 package net.typho.gui_util.resources
 
-import net.typho.rendering_util.api.GpuShader
-import net.typho.rendering_util.api.GpuShaderType
-import net.typho.rendering_util.api.GpuVertexFormat
-import net.typho.rendering_util.api.RenderContext
-import net.typho.rendering_util.api.ShaderInterface
+import net.typho.rendering_util.api.*
 import net.typho.rendering_util.util.GlslPreprocessor
 import net.typho.rendering_util.util.ShaderDefines
 
 class ShaderLoader(
     @JvmField
-    val context: RenderContext
+    val context: RenderContext,
+    @JvmField
+    val resources: ResourceLoader
 ) : AutoCloseable {
     private data class Key(
         @JvmField
@@ -40,7 +38,7 @@ class ShaderLoader(
         cache.clear()
     }
 
-    private fun String.loadText() = ResourceLoader.loadResourceAsText(this) ?: throw NullPointerException("Shader '$this' does not exist")
+    private fun String.loadText() = resources.loadResourceAsText(this) ?: throw NullPointerException("Shader '$this' does not exist")
 
     private fun String.loadShader(defines: ShaderDefines): String {
         return GlslPreprocessor(loadText(), this, defines) { it.loadText() }.apply()

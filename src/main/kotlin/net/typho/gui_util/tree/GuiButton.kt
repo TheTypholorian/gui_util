@@ -38,7 +38,7 @@ open class GuiButton(
         context.clear(Color.green)
         context.drawRoundedBox(0f, 0f, bounds.width.toFloat(), bounds.height.toFloat(), 50f, 100f, if (hovered) hoveredColor else color)
         context.drawCircle(60f, 70f, 45f, 24f, Color.magenta)
-        text?.let { context.drawText(it, Anchor.MIDDLE of bounds.size moves Anchor.MIDDLE) }
+        text?.let { context.drawText(it, context.getFont("fonts/JetBrainsMono", 22f), Anchor.MIDDLE of bounds.size moves Anchor.MIDDLE) }
     }
 
     override fun close() {

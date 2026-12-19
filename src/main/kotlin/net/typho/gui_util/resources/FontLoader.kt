@@ -1,13 +1,15 @@
 package net.typho.gui_util.resources
 
-import net.typho.gui_util.text.FontFamilyAtlas
 import net.typho.gui_util.text.FontFileInfo
 import net.typho.gui_util.text.FontStyles
+import net.typho.gui_util.text.STBFontFamily
 import net.typho.rendering_util.api.RenderContext
 
 class FontLoader(
     @JvmField
     val context: RenderContext,
+    @JvmField
+    val resources: ResourceLoader,
     @JvmField
     val maxAtlases: Int?,
     @JvmField
@@ -29,7 +31,7 @@ class FontLoader(
 
     private data class Value(
         @JvmField
-        val atlas: FontFamilyAtlas,
+        val atlas: STBFontFamily,
         @JvmField
         var lastUsageTick: Int,
         @JvmField
@@ -103,13 +105,13 @@ class FontLoader(
         fontSize: Float,
         range: CharRange = defaultCharacters,
         vararg extraStyles: String
-    ): FontFamilyAtlas {
+    ): STBFontFamily {
         return cache.computeIfAbsent(Key(path, fontSize, range)) {
-            fun load(path: String) = FontFileInfo(ResourceLoader.loadResourceAsByteBuffer(path) ?: throw NullPointerException("Font '$path' does not exist"), range)
+            fun load(path: String) = FontFileInfo(resources.loadResourceAsByteBuffer(path) ?: throw NullPointerException("Font '$path' does not exist"), range)
 
-            fun tryLoad(path: String) = ResourceLoader.loadResourceAsByteBuffer(path)?.let { FontFileInfo(it, range) }
+            fun tryLoad(path: String) = resources.loadResourceAsByteBuffer(path)?.let { FontFileInfo(it, range) }
 
-            val atlas = FontFamilyAtlas(
+            val atlas = STBFontFamily(
                 context,
                 buildMap {
                     put(FontStyles.REGULAR, load("$path-${FontStyles.REGULAR}.ttf"))

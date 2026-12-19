@@ -2,8 +2,9 @@ package net.typho.gui_util.context
 
 import net.typho.gui_util.GuiVertexFormats
 import net.typho.gui_util.resources.FontLoader
+import net.typho.gui_util.resources.ResourceLoader
 import net.typho.gui_util.resources.ShaderLoader
-import net.typho.gui_util.text.StyledTextSupplier
+import net.typho.gui_util.text.*
 import net.typho.rendering_util.api.*
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
@@ -14,10 +15,11 @@ import java.nio.ByteBuffer
 abstract class GuiContextImpl(
     @JvmField
     val parent: RenderContext,
+    resources: ResourceLoader,
     @JvmField
-    val shaders: ShaderLoader = ShaderLoader(parent),
+    val shaders: ShaderLoader = ShaderLoader(parent, resources),
     @JvmField
-    val fonts: FontLoader = FontLoader(parent, 128, null)
+    val fonts: FontLoader = FontLoader(parent, resources, 128, null)
 ) : GuiContext, AutoCloseable {
     companion object {
         const val BATCH_SIZE = 1024
@@ -30,24 +32,24 @@ abstract class GuiContextImpl(
         GuiVertexFormats.quad,
         listOf("f_Color"),
         ::GuiQuadShaderInterface,
-        vertex = "assets/gui_util/shaders/quad.vsh",
-        fragment = "assets/gui_util/shaders/quad.fsh"
+        vertex = "shaders/quad.vsh",
+        fragment = "shaders/quad.fsh"
     )))
     @JvmField
     val texturedQuadPipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.texturedQuad,
         listOf("f_Color"),
         ::GuiTexturedQuadShaderInterface,
-        vertex = "assets/gui_util/shaders/textured_quad.vsh",
-        fragment = "assets/gui_util/shaders/textured_quad.fsh"
+        vertex = "shaders/textured_quad.vsh",
+        fragment = "shaders/textured_quad.fsh"
     )))
     @JvmField
     val singleChannelTexturedQuadPipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.texturedQuad,
         listOf("f_Color"),
         ::GuiTexturedQuadShaderInterface,
-        vertex = "assets/gui_util/shaders/textured_quad.vsh",
-        fragment = "assets/gui_util/shaders/textured_quad.fsh",
+        vertex = "shaders/textured_quad.vsh",
+        fragment = "shaders/textured_quad.fsh",
         defines = ShaderDefines().define("SINGLE_CHANNEL")
     )))
     @JvmField
@@ -55,16 +57,16 @@ abstract class GuiContextImpl(
         GuiVertexFormats.roundedQuad,
         listOf("f_Color"),
         ::GuiRoundedQuadShaderInterface,
-        vertex = "assets/gui_util/shaders/rounded_quad.vsh",
-        fragment = "assets/gui_util/shaders/rounded_quad.fsh"
+        vertex = "shaders/rounded_quad.vsh",
+        fragment = "shaders/rounded_quad.fsh"
     )))
     @JvmField
     val circlePipeline = parent.createPipeline(RenderSetup(shaders.get(
         GuiVertexFormats.roundedQuad,
         listOf("f_Color"),
         ::GuiQuadShaderInterface,
-        vertex = "assets/gui_util/shaders/rounded_quad.vsh",
-        fragment = "assets/gui_util/shaders/circle.fsh"
+        vertex = "shaders/rounded_quad.vsh",
+        fragment = "shaders/circle.fsh"
     )))
 
     // TODO persistent map
@@ -269,15 +271,94 @@ abstract class GuiContextImpl(
             }
     }
 
-    fun getFont() = fonts.get("assets/gui_util/fonts/JetBrainsMono", 22f)
+    override fun getFont(family: String, fontSize: Float): FontFamily = fonts.get(family, fontSize)
 
-    override fun drawText(text: StyledTextSupplier, position: ElementOffset) {
-        val font = getFont()
-        font.renderText(text, this, position.getOffset(Anchor.TOP_LEFT, font.getTextBounds(text)))
+    override fun drawText(text: StyledTextSupplier, family: FontFamily, position: ElementOffset) {
+        val origin = position.getOffset(Anchor.TOP_LEFT, family.getTextBounds(text))
+        var font = family.getFont(FontStyles.REGULAR)
+        var foreground = Color.black
+
+        class DecorationTracker<V>(
+            @JvmField
+            val decoration: TextDecoration<V>,
+            @JvmField
+            val value: V
+        ) {
+            fun renderBeforeText(glyph: Glyph, x: Float, y: Float) {
+                decoration.renderBeforeText(this@GuiContextImpl, value, font, foreground, glyph, x, y)
+            }
+
+            fun renderAfterText(glyph: Glyph, x: Float, y: Float) {
+                decoration.renderAfterText(this@GuiContextImpl, value, font, foreground, glyph, x, y)
+            }
+        }
+
+        val decorations = mutableMapOf<TextDecoration<*>, DecorationTracker<*>>()
+        var x = origin.x.toFloat()
+        var y = origin.y.toFloat()
+
+        text.render(object : StyledTextVisitor {
+            override fun visit(text: CharSequence) {
+                text.forEach { char ->
+                    when (char) {
+                        '\n' -> {
+                            x = origin.x.toFloat()
+                            y -= font.lineHeight
+                        }
+                        '\t' -> {
+                            x = font.alignTab(x)
+                        }
+                        else -> {
+                            val glyph = font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")
+
+                            val minX = x + glyph.minX
+                            val minY = y - glyph.minY
+                            val maxX = x + glyph.maxX
+                            val maxY = y - glyph.maxY
+
+                            decorations.values.forEach {
+                                it.renderBeforeText(glyph, x, y)
+                            }
+
+                            drawSingleChannelTexturedBox(
+                                font.texture,
+                                minX, minY,
+                                maxX, maxY,
+                                glyph.minU, glyph.minV,
+                                glyph.maxU, glyph.maxV,
+                                foreground
+                            )
+
+                            decorations.values.forEach {
+                                it.renderAfterText(glyph, x, y)
+                            }
+
+                            x += glyph.xAdvance
+                        }
+                    }
+                }
+            }
+
+            override fun setStyle(value: String) {
+                font = family.getFont(value)
+            }
+
+            override fun setColor(value: Color) {
+                foreground = value
+            }
+
+            override fun <V> enableDecoration(type: TextDecoration<V>, value: V) {
+                decorations[type] = DecorationTracker(type, value)
+            }
+
+            override fun disableDecoration(type: TextDecoration<*>) {
+                decorations.remove(type)
+            }
+        })
     }
 
     override fun clear(color: Color) {
-        parent.clearColor(color)
+        parent.clear(color)
     }
 
     override fun flush() {
@@ -292,8 +373,9 @@ abstract class GuiContextImpl(
 
     open class ToWindow(
         @JvmField
-        protected val window: GlfwWindow<out RenderContext>
-    ) : GuiContextImpl(window.context) {
+        protected val window: GlfwWindow<out RenderContext>,
+        resources: ResourceLoader
+    ) : GuiContextImpl(window.context, resources) {
         override val scissor: ScissorStack
             get() = window.scissor!!
         override val framebufferSize: GuiSize

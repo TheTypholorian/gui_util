@@ -1,4 +1,4 @@
-
+import net.typho.gui_util.resources.ResourceLoader
 import net.typho.gui_util.text.FontStyles
 import net.typho.gui_util.text.HighlightTextDecoration
 import net.typho.gui_util.text.UnderlineTextDecoration
@@ -11,7 +11,7 @@ import org.lwjgl.glfw.GLFW.glfwTerminate
 import org.lwjgl.opengl.GL11.*
 
 fun main() {
-    val window = GuiWindow(GuiSize.Impl(1280, 800), "Title bar test")
+    val window = GuiWindow(GuiSize.Impl(1280, 800), "Title bar test", ResourceLoader.FromClassLoader(Thread.currentThread().contextClassLoader))
     window.children.add(GuiButton(
         { visitor ->
             visitor.setColor(Color.black)

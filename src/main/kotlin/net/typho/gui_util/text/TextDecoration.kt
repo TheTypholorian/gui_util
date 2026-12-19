@@ -2,15 +2,14 @@ package net.typho.gui_util.text
 
 import net.typho.gui_util.context.GuiContext
 import net.typho.rendering_util.util.Color
-import org.lwjgl.stb.STBTTPackedchar
 
 interface TextDecoration<V> {
     fun renderBeforeText(
         context: GuiContext,
         data: V,
-        font: FontFamilyAtlas.Font,
+        font: Font,
         foreground: Color,
-        glyph: STBTTPackedchar,
+        glyph: Glyph,
         x: Float,
         y: Float
     )
@@ -18,9 +17,9 @@ interface TextDecoration<V> {
     fun renderAfterText(
         context: GuiContext,
         data: V,
-        font: FontFamilyAtlas.Font,
+        font: Font,
         foreground: Color,
-        glyph: STBTTPackedchar,
+        glyph: Glyph,
         x: Float,
         y: Float
     )
