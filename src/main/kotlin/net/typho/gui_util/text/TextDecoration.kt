@@ -9,18 +9,16 @@ interface TextDecoration<V> {
         data: V,
         font: Font,
         foreground: Color,
-        glyph: Glyph,
         x: Float,
         y: Float
-    )
+    ): TextDecorationRenderVisitor? = null
 
     fun renderAfterText(
         context: GuiContext,
         data: V,
         font: Font,
         foreground: Color,
-        glyph: Glyph,
         x: Float,
         y: Float
-    )
+    ): TextDecorationRenderVisitor? = null
 }

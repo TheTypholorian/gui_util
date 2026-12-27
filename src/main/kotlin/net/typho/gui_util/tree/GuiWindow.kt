@@ -43,7 +43,7 @@ open class GuiWindow(
             onMouseButtonPressed(button, action, modifiers)
         }
         window.setCursorPosCallback { _, x, y ->
-            onCursorMoved(x.toInt(), window.framebufferSize.height - y.toInt())
+            onCursorMoved(x.toInt(), y.toInt())
         }
     }
 

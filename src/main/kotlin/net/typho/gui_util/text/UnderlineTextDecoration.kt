@@ -4,32 +4,40 @@ import net.typho.gui_util.context.GuiContext
 import net.typho.rendering_util.util.Color
 
 object UnderlineTextDecoration : TextDecoration<Color?> {
-    override fun renderBeforeText(
-        context: GuiContext,
-        data: Color?,
-        font: Font,
-        foreground: Color,
-        glyph: Glyph,
-        x: Float,
-        y: Float
-    ) {
-    }
-
     override fun renderAfterText(
         context: GuiContext,
         data: Color?,
         font: Font,
         foreground: Color,
-        glyph: Glyph,
         x: Float,
         y: Float
-    ) {
-        context.drawBox(
-            x,
-            y + font.underlineOffset,
-            x + glyph.xAdvance,
-            y + font.underlineOffset + font.underlineHeight,
-            data ?: foreground
-        )
+    ) = object : TextDecorationRenderVisitor {
+        var minX = x
+        var maxX = x
+        var y = y
+
+        override fun move(x: Float, y: Float) {
+            finish()
+            this.minX = x
+            this.maxX = x
+            this.y = y
+        }
+
+        override fun render(glyph: Glyph, x: Float) {
+            maxX = x + glyph.xAdvance
+        }
+
+        override fun finish() {
+            if (maxX > minX) {
+                val y = y + font.ascent
+                context.drawBox(
+                    minX,
+                    y - font.underlineOffset + font.underlineHeight.coerceAtLeast(1f),
+                    maxX,
+                    y - font.underlineOffset,
+                    data ?: foreground
+                )
+            }
+        }
     }
 }

@@ -4,5 +4,6 @@ layout(std140) uniform PixelInfo {
 } u_PixelInfo;
 
 vec4 pixelsToPosition(vec3 pixels) {
-    return vec4((pixels.xy + u_PixelInfo.screenOffset) / vec2(u_PixelInfo.screenSize) * 2 - 1, pixels.z, 1.0);
+    vec2 topLeft = (pixels.xy + u_PixelInfo.screenOffset) / vec2(u_PixelInfo.screenSize);
+    return vec4(vec2(topLeft.x, 1 - topLeft.y) * 2 - 1, pixels.z, 1.0);
 }

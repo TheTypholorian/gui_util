@@ -274,36 +274,53 @@ abstract class GuiContextImpl(
     override fun getFont(family: String, fontSize: Float): FontFamily = fonts.get(family, fontSize)
 
     override fun drawText(text: StyledTextSupplier, family: FontFamily, position: ElementOffset) {
-        val origin = position.getOffset(Anchor.TOP_LEFT, family.getTextBounds(text))
+        val bounds = family.getTextBounds(text)
+        val origin = position.getOffset(Anchor.TOP_LEFT, bounds)
         var font = family.getFont(FontStyles.REGULAR)
-        var foreground = Color.black
+        val initialForeground = Color.black // TODO
+        var foreground = initialForeground
 
-        class DecorationTracker<V>(
-            @JvmField
-            val decoration: TextDecoration<V>,
-            @JvmField
-            val value: V
-        ) {
-            fun renderBeforeText(glyph: Glyph, x: Float, y: Float) {
-                decoration.renderBeforeText(this@GuiContextImpl, value, font, foreground, glyph, x, y)
-            }
-
-            fun renderAfterText(glyph: Glyph, x: Float, y: Float) {
-                decoration.renderAfterText(this@GuiContextImpl, value, font, foreground, glyph, x, y)
-            }
-        }
-
-        val decorations = mutableMapOf<TextDecoration<*>, DecorationTracker<*>>()
+        val decorations = mutableMapOf<TextDecoration<*>, StyledTextVisitor.DecorationAndValue<*>>()
         var x = origin.x.toFloat()
         var y = origin.y.toFloat()
 
         text.render(object : StyledTextVisitor {
-            override fun visit(text: CharSequence) {
+            override fun visit(text: CharSequence): StyledTextVisitor {
+                val x0 = x
+                val y0 = y
+
+                decorations.values.forEach {
+                    it.renderBeforeText(this@GuiContextImpl, font, foreground, x0, y0)?.let { visitor ->
+                        var x = x0
+                        var y = y0
+
+                        text.forEach { char ->
+                            when (char) {
+                                '\n' -> {
+                                    x = origin.x.toFloat()
+                                    y += font.lineHeight
+                                    visitor.move(x, y)
+                                }
+                                '\t' -> {
+                                    x = font.alignTab(x)
+                                }
+                                else -> {
+                                    val glyph = font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")
+                                    visitor.render(glyph, x)
+                                    x += glyph.xAdvance
+                                }
+                            }
+                        }
+
+                        visitor.finish()
+                    }
+                }
+
                 text.forEach { char ->
                     when (char) {
                         '\n' -> {
                             x = origin.x.toFloat()
-                            y -= font.lineHeight
+                            y += font.lineHeight
                         }
                         '\t' -> {
                             x = font.alignTab(x)
@@ -312,13 +329,9 @@ abstract class GuiContextImpl(
                             val glyph = font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")
 
                             val minX = x + glyph.minX
-                            val minY = y - glyph.minY
+                            val minY = y + glyph.minY + font.ascent
                             val maxX = x + glyph.maxX
-                            val maxY = y - glyph.maxY
-
-                            decorations.values.forEach {
-                                it.renderBeforeText(glyph, x, y)
-                            }
+                            val maxY = y + glyph.maxY + font.ascent
 
                             drawSingleChannelTexturedBox(
                                 font.texture,
@@ -329,30 +342,63 @@ abstract class GuiContextImpl(
                                 foreground
                             )
 
-                            decorations.values.forEach {
-                                it.renderAfterText(glyph, x, y)
-                            }
-
                             x += glyph.xAdvance
                         }
                     }
                 }
+
+                decorations.values.forEach {
+                    it.renderAfterText(this@GuiContextImpl, font, foreground, x0, y0)?.let { visitor ->
+                        var x = x0
+                        var y = y0
+
+                        text.forEach { char ->
+                            when (char) {
+                                '\n' -> {
+                                    x = origin.x.toFloat()
+                                    y += font.lineHeight
+                                    visitor.move(x, y)
+                                }
+                                '\t' -> {
+                                    x = font.alignTab(x)
+                                }
+                                else -> {
+                                    val glyph = font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")
+                                    visitor.render(glyph, x)
+                                    x += glyph.xAdvance
+                                }
+                            }
+                        }
+
+                        visitor.finish()
+                    }
+                }
+
+                return this
             }
 
-            override fun setStyle(value: String) {
+            override fun setStyle(value: String): StyledTextVisitor {
                 font = family.getFont(value)
+
+                return this
             }
 
-            override fun setColor(value: Color) {
-                foreground = value
+            override fun setColor(value: Color?): StyledTextVisitor {
+                foreground = value ?: initialForeground
+
+                return this
             }
 
-            override fun <V> enableDecoration(type: TextDecoration<V>, value: V) {
-                decorations[type] = DecorationTracker(type, value)
+            override fun <V> enableDecoration(type: TextDecoration<V>, value: V): StyledTextVisitor {
+                decorations[type] = StyledTextVisitor.DecorationAndValue(type, value)
+
+                return this
             }
 
-            override fun disableDecoration(type: TextDecoration<*>) {
+            override fun disableDecoration(type: TextDecoration<*>): StyledTextVisitor {
                 decorations.remove(type)
+
+                return this
             }
         })
     }
@@ -376,8 +422,23 @@ abstract class GuiContextImpl(
         protected val window: GlfwWindow<out RenderContext>,
         resources: ResourceLoader
     ) : GuiContextImpl(window.context, resources) {
-        override val scissor: ScissorStack
-            get() = window.scissor!!
+        override val scissor: ScissorStack = object : ScissorStack {
+            val parent = window.scissor!!
+
+            override fun push(rect: GuiRect) {
+                flush()
+                parent.push(rect)
+            }
+
+            override fun pop() {
+                flush()
+                parent.pop()
+            }
+
+            override fun isEmpty() = parent.isEmpty()
+
+            override fun current() = parent.current()
+        }
         override val framebufferSize: GuiSize
             get() = window.framebufferSize
     }

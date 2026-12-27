@@ -9,21 +9,28 @@ object HighlightTextDecoration : TextDecoration<Color> {
         data: Color,
         font: Font,
         foreground: Color,
-        glyph: Glyph,
         x: Float,
         y: Float
-    ) {
-        context.drawBox(x, y + font.descent, x + glyph.xAdvance, y + font.ascent, data)
-    }
+    ) = object : TextDecorationRenderVisitor {
+        var minX = x
+        var maxX = x
+        var y = y
 
-    override fun renderAfterText(
-        context: GuiContext,
-        data: Color,
-        font: Font,
-        foreground: Color,
-        glyph: Glyph,
-        x: Float,
-        y: Float
-    ) {
+        override fun move(x: Float, y: Float) {
+            finish()
+            this.minX = x
+            this.maxX = x
+            this.y = y
+        }
+
+        override fun render(glyph: Glyph, x: Float) {
+            maxX = x + glyph.xAdvance
+        }
+
+        override fun finish() {
+            if (maxX > minX) {
+                context.drawBox(minX, y, maxX, y + font.lineHeight, data)
+            }
+        }
     }
 }
