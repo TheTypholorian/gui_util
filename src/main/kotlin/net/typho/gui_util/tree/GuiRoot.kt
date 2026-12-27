@@ -4,6 +4,7 @@ import net.typho.gui_util.context.GuiContext
 
 abstract class GuiRoot : GuiBranch() {
     abstract val guiContext: GuiContext
+    abstract val theme: GuiTheme
     override val root: GuiRoot
         get() = this
     var dirty = true

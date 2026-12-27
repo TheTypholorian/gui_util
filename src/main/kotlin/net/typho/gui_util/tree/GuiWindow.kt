@@ -1,12 +1,11 @@
 package net.typho.gui_util.tree
 
-import net.typho.gui_util.context.GuiContext
 import net.typho.gui_util.context.GuiContextImpl
 import net.typho.gui_util.resources.ResourceLoader
 import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlContextBuilder
-import net.typho.rendering_util.util.Color
+import net.typho.rendering_util.util.GuiPoint
 import net.typho.rendering_util.util.GuiRect
 import net.typho.rendering_util.util.GuiSize
 
@@ -20,6 +19,11 @@ open class GuiWindow(
         get() = GuiRect.Size(window.framebufferSize)
         set(value) = throw UnsupportedOperationException()
     override val guiContext = GuiContextImpl.ToWindow(window, resources)
+    override var theme: GuiTheme = DefaultGuiTheme
+        set(value) {
+            field = value
+            markDirty()
+        }
 
     constructor(size: GuiSize, title: String, resources: ResourceLoader) : this(
         GlfwWindow.Builder(size, title)
@@ -40,10 +44,10 @@ open class GuiWindow(
             onCharTyped(character.toChar())
         }
         window.setMouseButtonCallback { _, button, action, modifiers ->
-            onMouseButtonPressed(button, action, modifiers)
+            onMouseButtonPressed(button, action, modifiers, GuiPoint.Impl(window.cursorPos))
         }
         window.setCursorPosCallback { _, x, y ->
-            onCursorMoved(x.toInt(), y.toInt())
+            onCursorMoved(GuiPoint.Impl(x.toInt(), y.toInt()))
         }
     }
 
@@ -54,16 +58,21 @@ open class GuiWindow(
 
         if (dirty) {
             dirty = false
+            val scissorSize = guiContext.scissor.size
+
+            guiContext.clear(theme.clearColor)
             draw(guiContext)
             guiContext.flush()
+
+            val newScissorSize = guiContext.scissor.size
+
+            if (scissorSize != newScissorSize) {
+                throw IllegalStateException("Scissor not popped correctly, should be $scissorSize at end of frame but got $newScissorSize")
+            }
+
             window.swapBuffers()
             guiContext.fonts.tickCleanup()
         }
-    }
-
-    override fun draw(context: GuiContext) {
-        context.clear(Color.black)
-        super.draw(context)
     }
 
     override fun close() {

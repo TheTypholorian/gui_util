@@ -7,6 +7,7 @@ import net.typho.rendering_util.api.GpuTexture2D
 import net.typho.rendering_util.api.ScissorStack
 import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.ElementOffset
+import net.typho.rendering_util.util.GuiRect
 
 /**
  * Coordinate origin is top left, units are pixels.
@@ -27,6 +28,15 @@ interface GuiContext {
         color
     )
 
+    fun drawBox(
+        rect: GuiRect,
+        color: Color
+    ) = drawBox(
+        rect.minX.toFloat(), rect.minY.toFloat(),
+        rect.maxX.toFloat(), rect.maxY.toFloat(),
+        color
+    )
+
     fun drawBoxGradient(
         minX: Float, minY: Float,
         maxX: Float, maxY: Float,
@@ -39,6 +49,21 @@ interface GuiContext {
         minX, maxY, color1,
         maxX, maxY, color2,
         maxX, minY, color3
+    )
+
+    fun drawBoxGradient(
+        rect: GuiRect,
+        color0: Color,
+        color1: Color,
+        color2: Color,
+        color3: Color
+    ) = drawBoxGradient(
+        rect.minX.toFloat(), rect.minY.toFloat(),
+        rect.maxX.toFloat(), rect.maxY.toFloat(),
+        color0,
+        color1,
+        color2,
+        color3
     )
 
     fun drawQuad(
@@ -83,6 +108,21 @@ interface GuiContext {
         color
     )
 
+    fun drawTexturedBox(
+        texture: GpuTexture2D,
+        rect: GuiRect,
+        minU: Float, minV: Float,
+        maxU: Float, maxV: Float,
+        color: Color
+    ) = drawTexturedBox(
+        texture,
+        rect.minX.toFloat(), rect.minY.toFloat(),
+        rect.maxX.toFloat(), rect.maxY.toFloat(),
+        minU, minV,
+        maxU, maxV,
+        color
+    )
+
     fun drawTexturedBoxGradient(
         texture: GpuTexture2D,
         minX: Float, minY: Float,
@@ -99,6 +139,27 @@ interface GuiContext {
         minX, maxY, minU, maxV, color1,
         maxX, maxY, maxU, maxV, color2,
         maxX, minY, maxU, minV, color3
+    )
+
+    fun drawTexturedBoxGradient(
+        texture: GpuTexture2D,
+        rect: GuiRect,
+        minU: Float, minV: Float,
+        maxU: Float, maxV: Float,
+        color0: Color,
+        color1: Color,
+        color2: Color,
+        color3: Color
+    ) = drawTexturedBoxGradient(
+        texture,
+        rect.minX.toFloat(), rect.minY.toFloat(),
+        rect.maxX.toFloat(), rect.maxY.toFloat(),
+        minU, minV,
+        maxU, maxV,
+        color0,
+        color1,
+        color2,
+        color3
     )
 
     fun drawTexturedQuad(
@@ -146,6 +207,21 @@ interface GuiContext {
         color
     )
 
+    fun drawSingleChannelTexturedBox(
+        texture: GpuTexture2D,
+        rect: GuiRect,
+        minU: Float, minV: Float,
+        maxU: Float, maxV: Float,
+        color: Color
+    ) = drawSingleChannelTexturedBox(
+        texture,
+        rect.minX.toFloat(), rect.minY.toFloat(),
+        rect.maxX.toFloat(), rect.maxY.toFloat(),
+        minU, minV,
+        maxU, maxV,
+        color
+    )
+
     fun drawSingleChannelTexturedBoxGradient(
         texture: GpuTexture2D,
         minX: Float, minY: Float,
@@ -162,6 +238,27 @@ interface GuiContext {
         minX, maxY, minU, maxV, color1,
         maxX, maxY, maxU, maxV, color2,
         maxX, minY, maxU, minV, color3
+    )
+
+    fun drawSingleChannelTexturedBoxGradient(
+        texture: GpuTexture2D,
+        rect: GuiRect,
+        minU: Float, minV: Float,
+        maxU: Float, maxV: Float,
+        color0: Color,
+        color1: Color,
+        color2: Color,
+        color3: Color
+    ) = drawSingleChannelTexturedBoxGradient(
+        texture,
+        rect.minX.toFloat(), rect.minY.toFloat(),
+        rect.maxX.toFloat(), rect.maxY.toFloat(),
+        minU, minV,
+        maxU, maxV,
+        color0,
+        color1,
+        color2,
+        color3
     )
 
     fun drawSingleChannelTexturedQuad(
@@ -197,6 +294,17 @@ interface GuiContext {
         color: Color
     )
 
+    fun drawRoundedBox(
+        rect: GuiRect,
+        radiusX: Float, radiusY: Float,
+        color: Color
+    ) = drawRoundedBox(
+        rect.minX.toFloat(), rect.minY.toFloat(),
+        rect.maxX.toFloat(), rect.maxY.toFloat(),
+        radiusX, radiusY,
+        color
+    )
+
     fun drawCircle(
         x: Float, y: Float,
         radiusX: Float, radiusY: Float,
@@ -205,9 +313,14 @@ interface GuiContext {
 
     fun getFont(family: String, fontSize: Float): FontFamily
 
-    fun drawText(text: CharSequence, family: FontFamily, position: ElementOffset) = drawText(StyledTextStorage.Single(text), family, position)
+    fun drawText(text: CharSequence, color: Color, family: FontFamily, position: ElementOffset) = drawText(
+        StyledTextStorage.Single(text),
+        color,
+        family,
+        position
+    )
 
-    fun drawText(text: StyledTextSupplier, family: FontFamily, position: ElementOffset)
+    fun drawText(text: StyledTextSupplier, color: Color, family: FontFamily, position: ElementOffset)
 
     fun clear(color: Color)
 

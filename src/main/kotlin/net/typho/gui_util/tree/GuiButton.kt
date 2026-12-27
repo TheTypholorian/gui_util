@@ -2,22 +2,23 @@ package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
 import net.typho.gui_util.text.StyledTextSupplier
-import net.typho.rendering_util.util.Anchor
-import net.typho.rendering_util.util.Color
+import net.typho.rendering_util.util.GuiPoint
+import org.lwjgl.glfw.GLFW.GLFW_PRESS
+import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 
-open class GuiButton(
+abstract class GuiButton(
     @JvmField
-    val text: StyledTextSupplier?,
-    @JvmField
-    val color: Color,
-    @JvmField
-    val hoveredColor: Color
+    val text: StyledTextSupplier?
 ) : GuiLeaf() {
     var hovered = false
     	private set
+    var pressed = false
+    	private set
 
-    override fun onCursorMoved(x: Int, y: Int) {
-        if (bounds.size.contains(x, y)) {
+    abstract fun onClick(button: Int, pos: GuiPoint)
+
+    override fun onCursorMoved(pos: GuiPoint) {
+        if (pos in bounds.size) {
             if (!hovered) {
                 markDirty()
             }
@@ -30,14 +31,30 @@ open class GuiButton(
 
             hovered = false
         }
+    }
 
-        super.onCursorMoved(x, y)
+    override fun onMouseButtonPressed(button: Int, action: Int, modifiers: Int, pos: GuiPoint) {
+        when (action) {
+            GLFW_PRESS -> {
+                if (pos in bounds.size) {
+                    if (!pressed) {
+                        pressed = true
+                        markDirty()
+                    }
+                }
+            }
+            GLFW_RELEASE -> {
+                if (pressed) {
+                    onClick(button, pos)
+                    pressed = false
+                    markDirty()
+                }
+            }
+        }
     }
 
     override fun draw(context: GuiContext) {
-        context.drawRoundedBox(0f, 0f, bounds.width.toFloat(), bounds.height.toFloat(), 10f, 10f, if (hovered) hoveredColor else color)
-        context.drawRoundedBox(4f, 4f, bounds.width.toFloat() - 4f, bounds.height.toFloat() - 4f, 10f, 10f, color)
-        text?.let { context.drawText(it, context.getFont("fonts/JetBrainsMono", 22f), Anchor.MIDDLE of bounds.size moves Anchor.MIDDLE) }
+        root.theme.drawButton(context, this)
     }
 
     override fun close() {

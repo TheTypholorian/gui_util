@@ -273,12 +273,11 @@ abstract class GuiContextImpl(
 
     override fun getFont(family: String, fontSize: Float): FontFamily = fonts.get(family, fontSize)
 
-    override fun drawText(text: StyledTextSupplier, family: FontFamily, position: ElementOffset) {
+    override fun drawText(text: StyledTextSupplier, color: Color, family: FontFamily, position: ElementOffset) {
         val bounds = family.getTextBounds(text)
         val origin = position.getOffset(Anchor.TOP_LEFT, bounds)
         var font = family.getFont(FontStyles.REGULAR)
-        val initialForeground = Color.black // TODO
-        var foreground = initialForeground
+        var foreground = color
 
         val decorations = mutableMapOf<TextDecoration<*>, StyledTextVisitor.DecorationAndValue<*>>()
         var x = origin.x.toFloat()
@@ -384,7 +383,7 @@ abstract class GuiContextImpl(
             }
 
             override fun setColor(value: Color?): StyledTextVisitor {
-                foreground = value ?: initialForeground
+                foreground = value ?: color
 
                 return this
             }
@@ -424,6 +423,8 @@ abstract class GuiContextImpl(
     ) : GuiContextImpl(window.context, resources) {
         override val scissor: ScissorStack = object : ScissorStack {
             val parent = window.scissor!!
+            override val size: Int
+                get() = parent.size
 
             override fun push(rect: GuiRect) {
                 flush()
@@ -434,8 +435,6 @@ abstract class GuiContextImpl(
                 flush()
                 parent.pop()
             }
-
-            override fun isEmpty() = parent.isEmpty()
 
             override fun current() = parent.current()
         }

@@ -1,6 +1,7 @@
 package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
+import net.typho.rendering_util.util.GuiPoint
 import net.typho.rendering_util.util.GuiRect
 
 abstract class GuiLeaf : AutoCloseable {
@@ -39,23 +40,22 @@ abstract class GuiLeaf : AutoCloseable {
         modifiers: Int
     ) = Unit
 
-    open fun onCharTyped(
-        character: Char
-    ) = Unit
+    open fun onCharTyped(character: Char) = Unit
 
+    /**
+     * Coordinates are relative to this leaf, but input will be received for any cursor input across the entire window.
+     */
     open fun onMouseButtonPressed(
         button: Int,
         action: Int,
-        modifiers: Int
+        modifiers: Int,
+        pos: GuiPoint
     ) = Unit
 
     /**
-     * Coordinates are relative to this leaf, but input will be received for any cursor movement.
+     * Coordinates are relative to this leaf, but input will be received for any cursor movement across the entire window.
      */
-    open fun onCursorMoved(
-        x: Int,
-        y: Int
-    ) = Unit
+    open fun onCursorMoved(pos: GuiPoint) = Unit
 
     override fun close() {
     }

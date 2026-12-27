@@ -2,6 +2,7 @@ package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
 import net.typho.gui_util.util.ObservableList
+import net.typho.rendering_util.util.GuiPoint
 import net.typho.rendering_util.util.GuiRect
 
 abstract class GuiBranch : GuiLeaf(), GuiPositioner {
@@ -50,14 +51,15 @@ abstract class GuiBranch : GuiLeaf(), GuiPositioner {
         children.forEach { it.onCharTyped(character) }
     }
 
-    override fun onMouseButtonPressed(button: Int, action: Int, modifiers: Int) {
-        children.forEach { it.onMouseButtonPressed(button, action, modifiers) }
+    override fun onMouseButtonPressed(button: Int, action: Int, modifiers: Int, pos: GuiPoint) {
+        children.forEach {
+            it.onMouseButtonPressed(button, action, modifiers, pos - it.bounds.pos)
+        }
     }
 
-    override fun onCursorMoved(x: Int, y: Int) {
+    override fun onCursorMoved(pos: GuiPoint) {
         children.forEach {
-            val bounds = it.bounds
-            it.onCursorMoved(x - bounds.minX, y - bounds.minY)
+            it.onCursorMoved(pos - it.bounds.pos)
         }
     }
 
