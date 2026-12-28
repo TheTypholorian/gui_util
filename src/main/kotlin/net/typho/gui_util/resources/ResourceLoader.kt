@@ -1,6 +1,6 @@
 package net.typho.gui_util.resources
 
-import net.typho.rendering_util.util.wrapDirectBuffer
+import net.typho.standard_util.buffer.wrapDirectBuffer
 import java.io.InputStream
 
 interface ResourceLoader {

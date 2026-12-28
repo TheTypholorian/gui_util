@@ -4,9 +4,9 @@ import net.typho.gui_util.text.FontFamily
 import net.typho.gui_util.text.StyledTextSupplier
 import net.typho.rendering_util.api.GpuTexture2D
 import net.typho.rendering_util.api.ScissorStack
-import net.typho.rendering_util.util.Color
 import net.typho.rendering_util.util.ElementOffset
-import net.typho.rendering_util.util.GuiRect
+import net.typho.standard_util.gui.Color
+import net.typho.standard_util.gui.GuiRect
 
 /**
  * Coordinate origin is top left, units are pixels.

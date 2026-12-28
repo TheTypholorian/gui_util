@@ -1,10 +1,11 @@
 package net.typho.gui_util.text.editor
 
 import net.typho.gui_util.input.CharTypeObserver
+import net.typho.gui_util.input.CursorMoveObserver
 import net.typho.gui_util.input.KeyPressObserver
 import net.typho.gui_util.input.MouseButtonObserver
-import net.typho.rendering_util.util.GuiPoint
-import net.typho.rendering_util.util.GuiSize
+import net.typho.standard_util.gui.GuiPoint
+import net.typho.standard_util.gui.GuiSize
 import org.lwjgl.glfw.GLFW.*
 
 fun CharSequence.lineRanges(): List<IntRange> {
@@ -14,14 +15,9 @@ fun CharSequence.lineRanges(): List<IntRange> {
     for (i in indices) {
         val char = this[i]
 
-        if (char == '\n' || char == '\r') {
+        if (char == '\n') {
             lines.add(start..i)
             start = i + 1
-
-            val next = getOrNull(i + 1)
-            if (next != null && next != char && (next == '\n' || next == '\r')) {
-                start++
-            }
         }
     }
 
@@ -33,12 +29,12 @@ fun CharSequence.lineRanges(): List<IntRange> {
 }
 
 open class TextEditorController<C : Caret, S : TextEditorStorage<C>>(
-    text: S,
+    storage: S,
     bounds: GuiSize,
     @JvmField
     val draw: () -> Unit
-) : CharTypeObserver, KeyPressObserver, MouseButtonObserver {
-    var storage = text
+) : CharTypeObserver, CursorMoveObserver, KeyPressObserver, MouseButtonObserver {
+    var storage = storage
         set(value) {
             field = value
             draw()
@@ -46,37 +42,23 @@ open class TextEditorController<C : Caret, S : TextEditorStorage<C>>(
     var bounds = bounds
         set(value) {
             field = value
-
-            if (lineWrapping) {
-                storage.maxLineWidth = bounds.width
-            } else {
-                storage.maxLineWidth = null
-            }
-
             draw()
         }
     @JvmField
-    var columnSelectMode = false
-    var lineWrapping = false
-        set(value) {
-            if (field != value) {
-                field = value
-
-                if (lineWrapping) {
-                    storage.maxLineWidth = bounds.width
-                } else {
-                    storage.maxLineWidth = null
-                }
-
-                draw()
-            }
-        }
-    @JvmField
     val carets = mutableListOf<C>()
+    var mouseDown = false
+        protected set
 
     override fun onCharTyped(char: Char) {
-        carets.forEach { it.type(char) }
+        carets.forEach { it.type(char.toString()) }
         draw()
+    }
+
+    override fun onCursorMoved(pos: GuiPoint) {
+        if (mouseDown) {
+            carets.forEach { it.select(pos) }
+            draw()
+        }
     }
 
     override fun onKeyPressed(
@@ -133,12 +115,37 @@ open class TextEditorController<C : Caret, S : TextEditorStorage<C>>(
                 }
                 GLFW_KEY_ENTER -> {
                     if ((modifiers and GLFW_MOD_ALT) == 0) {
-                        carets.forEach { it.newLine() }
+                        carets.forEach { it.type("\n") }
                     } else {
-                        carets.forEach { it.insertLine() }
+                        carets.forEach { it.insert("\n") }
                     }
 
                     draw()
+                }
+                GLFW_KEY_A -> {
+                    if ((modifiers and GLFW_MOD_CONTROL) != 0) {
+                        carets.clear()
+                        carets.add(this@TextEditorController.storage.selectAll())
+                        draw()
+                    }
+                }
+                GLFW_KEY_C -> {
+                    if ((modifiers and GLFW_MOD_CONTROL) != 0) {
+                        carets.single().copy() // TODO
+                        draw()
+                    }
+                }
+                GLFW_KEY_V -> {
+                    if ((modifiers and GLFW_MOD_CONTROL) != 0) {
+                        carets.single().paste() // TODO
+                        draw()
+                    }
+                }
+                GLFW_KEY_X -> {
+                    if ((modifiers and GLFW_MOD_CONTROL) != 0) {
+                        carets.single().cut() // TODO
+                        draw()
+                    }
                 }
             }
         }
@@ -152,14 +159,20 @@ open class TextEditorController<C : Caret, S : TextEditorStorage<C>>(
     ) {
         when (action) {
             GLFW_PRESS -> {
-                if (columnSelectMode && (modifiers and GLFW_MOD_ALT) != 0 && (modifiers and GLFW_MOD_SHIFT) != 0) { // TODO
-                    carets.add(storage.pick(pos))
-                    draw()
+                // TODO column select
+
+                if ((modifiers and GLFW_MOD_SHIFT) != 0 && carets.isNotEmpty()) {
+                    carets.forEach { it.select(pos) }
                 } else {
                     carets.clear()
-                    carets.add(storage.pick(pos))
-                    draw()
+                    carets.add(this@TextEditorController.storage.pick(pos))
                 }
+
+                mouseDown = true
+                draw()
+            }
+            GLFW_RELEASE -> {
+                mouseDown = false
             }
         }
     }

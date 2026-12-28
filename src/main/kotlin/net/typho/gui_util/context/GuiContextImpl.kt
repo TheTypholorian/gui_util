@@ -9,7 +9,15 @@ import net.typho.rendering_util.api.*
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
-import net.typho.rendering_util.util.*
+import net.typho.rendering_util.util.Anchor
+import net.typho.rendering_util.util.ElementOffset
+import net.typho.rendering_util.util.QuadVertexArray
+import net.typho.rendering_util.util.ShaderDefines
+import net.typho.standard_util.buffer.putColor
+import net.typho.standard_util.gui.Color
+import net.typho.standard_util.gui.GuiPoint
+import net.typho.standard_util.gui.GuiRect
+import net.typho.standard_util.gui.GuiSize
 import java.nio.ByteBuffer
 
 abstract class GuiContextImpl(

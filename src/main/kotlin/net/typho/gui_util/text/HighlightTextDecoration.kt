@@ -1,7 +1,7 @@
 package net.typho.gui_util.text
 
 import net.typho.gui_util.context.GuiContext
-import net.typho.rendering_util.util.Color
+import net.typho.standard_util.gui.Color
 
 object HighlightTextDecoration : TextDecoration<Color> {
     override fun renderBeforeText(

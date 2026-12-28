@@ -7,6 +7,7 @@ version = "1.0.0"
 
 repositories {
     mavenCentral()
+    maven("https://typho.net/maven")
 }
 
 dependencies {

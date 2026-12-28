@@ -1,6 +1,6 @@
 package net.typho.gui_util.text
 
-import net.typho.rendering_util.util.Color
+import net.typho.standard_util.gui.Color
 
 class StyledTextStorage : StyledTextVisitor, StyledTextSupplier {
     data class Single(

@@ -1,10 +1,11 @@
 package net.typho.gui_util.text.editor
 
-import net.typho.rendering_util.util.GuiPoint
+import net.typho.standard_util.gui.GuiPoint
 
 interface TextEditorStorage<C : Caret> {
     val length: Int
-    var maxLineWidth: Int?
 
     fun pick(pos: GuiPoint): C
+
+    fun selectAll(): C
 }

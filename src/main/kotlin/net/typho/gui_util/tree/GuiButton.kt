@@ -2,7 +2,7 @@ package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
 import net.typho.gui_util.text.StyledTextSupplier
-import net.typho.rendering_util.util.GuiPoint
+import net.typho.standard_util.gui.GuiPoint
 import org.lwjgl.glfw.GLFW.GLFW_PRESS
 import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 

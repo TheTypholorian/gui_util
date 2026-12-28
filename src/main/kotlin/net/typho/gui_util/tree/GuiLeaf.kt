@@ -5,8 +5,8 @@ import net.typho.gui_util.input.CharTypeObserver
 import net.typho.gui_util.input.CursorMoveObserver
 import net.typho.gui_util.input.KeyPressObserver
 import net.typho.gui_util.input.MouseButtonObserver
-import net.typho.rendering_util.util.GuiPoint
-import net.typho.rendering_util.util.GuiRect
+import net.typho.standard_util.gui.GuiPoint
+import net.typho.standard_util.gui.GuiRect
 
 abstract class GuiLeaf : AutoCloseable, CharTypeObserver, CursorMoveObserver, KeyPressObserver, MouseButtonObserver {
     var parent: GuiBranch? = null

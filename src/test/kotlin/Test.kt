@@ -1,14 +1,23 @@
+
 import net.typho.gui_util.resources.ResourceLoader
 import net.typho.gui_util.text.StyledTextStorage
 import net.typho.gui_util.tree.GuiButton
 import net.typho.gui_util.tree.GuiTextEditor
 import net.typho.gui_util.tree.GuiWindow
 import net.typho.rendering_util.glfw.GlfwInit
-import net.typho.rendering_util.util.GuiPoint
-import net.typho.rendering_util.util.GuiRect
-import net.typho.rendering_util.util.GuiSize
+import net.typho.standard_util.gui.GuiPoint
+import net.typho.standard_util.gui.GuiRect
+import net.typho.standard_util.gui.GuiSize
 import org.lwjgl.glfw.GLFW.glfwSwapInterval
 import org.lwjgl.opengl.GL11.*
+
+fun String.normalizeLineSeparators(): String {
+    if (!contains('\r')) {
+        return this
+    }
+
+    return lineSequence().joinToString(separator = "\n")
+}
 
 fun main() {
     val window = GuiWindow(GuiSize.Impl(1280, 800), "gui_util testing", ResourceLoader.FromClassLoader(Thread.currentThread().contextClassLoader))
@@ -25,11 +34,13 @@ fun main() {
     })
     window.children.add(object : GuiTextEditor(
         window.theme.getFont(window.guiContext), // TODO,
-        "Hello World!\na aa aaa aaaa aaaaa aaaaaa"
+        "Testing tabs?\nX\ttest"
+        //Path("src/main/kotlin/net/typho/gui_util/text/editor/StringTextEditorStorage.kt")
+        //    .readText()
+        //    .normalizeLineSeparators() // TODO
     ) {
         init {
-            bounds = GuiRect.PosSize(50, 200, 500, 300)
-            //controller.lineWrapping = true
+            bounds = GuiRect.PosSize(50, 200, 600, 3000)
         }
     })
 

@@ -4,8 +4,8 @@ import net.typho.rendering_util.api.GpuTexture2D
 import net.typho.rendering_util.api.GpuTextureReadFormat
 import net.typho.rendering_util.api.GpuTextureStorageFormat
 import net.typho.rendering_util.api.RenderContext
-import net.typho.rendering_util.util.Color
-import net.typho.rendering_util.util.GuiSize
+import net.typho.standard_util.gui.Color
+import net.typho.standard_util.gui.GuiSize
 import org.lwjgl.stb.STBTTFontinfo
 import org.lwjgl.stb.STBTTPackContext
 import org.lwjgl.stb.STBTTPackedchar
@@ -13,7 +13,6 @@ import org.lwjgl.stb.STBTruetype.*
 import org.lwjgl.system.MemoryUtil.memAlloc
 import org.lwjgl.system.MemoryUtil.memFree
 import java.nio.ByteBuffer
-import kotlin.math.max
 
 // TODO convert to interface
 class STBFontFamily(
@@ -147,7 +146,7 @@ class STBFontFamily(
         var font = getFont(FontStyles.REGULAR)
 
         fun flush() {
-            width = max(width, x)
+            width = maxOf(width, x)
             x = 0f
             height += currentLineHeight
             currentLineHeight = font.lineHeight
@@ -156,7 +155,7 @@ class STBFontFamily(
         text.render(object : StyledTextVisitor {
             override fun accept(text: CharSequence): StyledTextVisitor {
                 text.forEach { char ->
-                    currentLineHeight = max(currentLineHeight, font.lineHeight)
+                    currentLineHeight = maxOf(currentLineHeight, font.lineHeight)
 
                     when (char) {
                         '\n' -> flush()

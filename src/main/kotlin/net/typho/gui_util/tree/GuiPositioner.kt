@@ -1,6 +1,6 @@
 package net.typho.gui_util.tree
 
-import net.typho.rendering_util.util.GuiRect
+import net.typho.standard_util.gui.GuiRect
 
 interface GuiPositioner {
     fun getLeafPosition(leaf: GuiLeaf): GuiRect?

@@ -23,7 +23,7 @@ interface Font {
 
         text.forEach { char ->
             if (char == '\t') {
-                alignTab(x)
+                x = alignTab(x)
             } else {
                 x += (this[char] ?: throw IllegalArgumentException("Unsupported char '$char'")).xAdvance
             }

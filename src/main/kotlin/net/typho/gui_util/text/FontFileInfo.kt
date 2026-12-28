@@ -1,6 +1,6 @@
 package net.typho.gui_util.text
 
-import net.typho.rendering_util.util.wrapDirectBuffer
+import net.typho.standard_util.buffer.wrapDirectBuffer
 import java.nio.ByteBuffer
 import java.nio.file.Path
 import kotlin.io.path.readBytes

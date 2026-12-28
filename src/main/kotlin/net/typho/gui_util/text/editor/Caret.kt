@@ -1,5 +1,7 @@
 package net.typho.gui_util.text.editor
 
+import net.typho.standard_util.gui.GuiPoint
+
 interface Caret {
     fun left()
 
@@ -13,9 +15,11 @@ interface Caret {
 
     fun down()
 
-    fun type(char: Char)
+    fun type(string: String)
 
-    fun insert(char: Char)
+    fun insert(string: String)
+
+    fun select(pos: GuiPoint)
 
     fun backspace()
 
@@ -25,7 +29,9 @@ interface Caret {
 
     fun deleteWord()
 
-    fun newLine()
+    fun copy()
 
-    fun insertLine()
+    fun paste()
+
+    fun cut()
 }

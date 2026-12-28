@@ -5,9 +5,11 @@ import net.typho.gui_util.resources.ResourceLoader
 import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlContextBuilder
-import net.typho.rendering_util.util.GuiPoint
-import net.typho.rendering_util.util.GuiRect
-import net.typho.rendering_util.util.GuiSize
+import net.typho.standard_util.gui.GuiPoint
+import net.typho.standard_util.gui.GuiRect
+import net.typho.standard_util.gui.GuiSize
+import org.lwjgl.opengl.GL11.glFinish
+import org.lwjgl.opengl.GL11.glFlush
 
 open class GuiWindow(
     @JvmField
@@ -59,6 +61,7 @@ open class GuiWindow(
 
         if (dirty) {
             dirty = false
+            val start = System.currentTimeMillis()
             val scissorSize = guiContext.scissor.size
 
             guiContext.clear(theme.clearColor)
@@ -69,6 +72,15 @@ open class GuiWindow(
 
             if (scissorSize != newScissorSize) {
                 throw IllegalStateException("Scissor not popped correctly, should be $scissorSize at end of frame but got $newScissorSize")
+            }
+
+            glFlush() // TODO
+            glFinish()
+
+            val time = System.currentTimeMillis() - start
+
+            if (time >= 10) {
+                println("$time ms frame")
             }
 
             window.swapBuffers()

@@ -2,8 +2,8 @@ package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
 import net.typho.gui_util.util.ObservableList
-import net.typho.rendering_util.util.GuiPoint
-import net.typho.rendering_util.util.GuiRect
+import net.typho.standard_util.gui.GuiPoint
+import net.typho.standard_util.gui.GuiRect
 
 abstract class GuiBranch : GuiLeaf(), GuiPositioner {
     @JvmField

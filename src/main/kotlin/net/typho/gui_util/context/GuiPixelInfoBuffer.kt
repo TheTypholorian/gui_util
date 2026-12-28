@@ -4,8 +4,8 @@ import net.typho.rendering_util.api.GpuUniformBuffer
 import net.typho.rendering_util.api.RenderContext
 import net.typho.rendering_util.api.UniformType
 import net.typho.rendering_util.opengl.GlBufferUsage
-import net.typho.rendering_util.util.GuiPoint
-import net.typho.rendering_util.util.GuiSize
+import net.typho.standard_util.gui.GuiPoint
+import net.typho.standard_util.gui.GuiSize
 
 class GuiPixelInfoBuffer(
     context: RenderContext

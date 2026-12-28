@@ -2,7 +2,7 @@ package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
 import net.typho.rendering_util.util.Anchor
-import net.typho.rendering_util.util.Color
+import net.typho.standard_util.gui.Color
 
 object DefaultGuiTheme : GuiTheme {
     const val FONT = "fonts/JetBrainsMono"
@@ -32,6 +32,7 @@ object DefaultGuiTheme : GuiTheme {
     val dark7: Color = Color.Cached(Color.IntRGB(14, 19, 30))
 
     override val textColor = light1
+    override val textSelectionColor = dark1
     override val clearColor = dark7
 
     override fun getFont(context: GuiContext) = context.getFont(FONT, FONT_SIZE)
