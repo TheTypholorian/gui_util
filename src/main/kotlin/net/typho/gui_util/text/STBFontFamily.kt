@@ -154,7 +154,7 @@ class STBFontFamily(
         }
 
         text.render(object : StyledTextVisitor {
-            override fun visit(text: CharSequence): StyledTextVisitor {
+            override fun accept(text: CharSequence): StyledTextVisitor {
                 text.forEach { char ->
                     currentLineHeight = max(currentLineHeight, font.lineHeight)
 

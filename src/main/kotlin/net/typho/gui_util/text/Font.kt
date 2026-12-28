@@ -17,4 +17,18 @@ interface Font {
     fun alignTab(x: Float) = (floor(x / tabWidth) + 1f) * tabWidth
 
     operator fun get(char: Char): Glyph?
+
+    fun getLineWidth(text: CharSequence): Int {
+        var x = 0f
+
+        text.forEach { char ->
+            if (char == '\t') {
+                alignTab(x)
+            } else {
+                x += (this[char] ?: throw IllegalArgumentException("Unsupported char '$char'")).xAdvance
+            }
+        }
+
+        return x.toInt()
+    }
 }

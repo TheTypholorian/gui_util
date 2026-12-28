@@ -24,6 +24,7 @@ open class GuiWindow(
             field = value
             markDirty()
         }
+    override var cursorType by window::cursorType
 
     constructor(size: GuiSize, title: String, resources: ResourceLoader) : this(
         GlfwWindow.Builder(size, title)
@@ -40,8 +41,8 @@ open class GuiWindow(
         window.setKeyCallback { _, key, scancode, action, modifiers ->
             onKeyPressed(key, scancode, action, modifiers)
         }
-        window.setCharCallback { _, character ->
-            onCharTyped(character.toChar())
+        window.setCharCallback { _, char ->
+            onCharTyped(char.toChar())
         }
         window.setMouseButtonCallback { _, button, action, modifiers ->
             onMouseButtonPressed(button, action, modifiers, GuiPoint.Impl(window.cursorPos))

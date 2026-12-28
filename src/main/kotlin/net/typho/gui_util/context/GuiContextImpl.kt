@@ -284,7 +284,7 @@ abstract class GuiContextImpl(
         var y = origin.y.toFloat()
 
         text.render(object : StyledTextVisitor {
-            override fun visit(text: CharSequence): StyledTextVisitor {
+            override fun accept(text: CharSequence): StyledTextVisitor {
                 val x0 = x
                 val y0 = y
 

@@ -7,7 +7,7 @@ import net.typho.rendering_util.util.Color
  * All methods should return `this`
  */
 interface StyledTextVisitor {
-    fun visit(text: CharSequence): StyledTextVisitor
+    fun accept(text: CharSequence): StyledTextVisitor
 
     /**
      * Default style names can be found in [FontStyles], and should be in PascalCase.

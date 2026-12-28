@@ -31,12 +31,10 @@ object DefaultGuiTheme : GuiTheme {
     @JvmField
     val dark7: Color = Color.Cached(Color.IntRGB(14, 19, 30))
 
-    @JvmField
-    val textColor = light1
-    override val clearColor: Color
-        get() = dark7
+    override val textColor = light1
+    override val clearColor = dark7
 
-    private fun GuiContext.getFont() = getFont(FONT, FONT_SIZE)
+    override fun getFont(context: GuiContext) = context.getFont(FONT, FONT_SIZE)
 
     override fun drawButton(context: GuiContext, button: GuiButton) {
         context.drawRoundedBox(
@@ -55,7 +53,7 @@ object DefaultGuiTheme : GuiTheme {
             context.drawText(
                 it,
                 textColor,
-                context.getFont(),
+                getFont(context),
                 Anchor.MIDDLE of button.bounds.size moves Anchor.MIDDLE
             )
         }

@@ -54,7 +54,7 @@ abstract class GuiButton(
     }
 
     override fun draw(context: GuiContext) {
-        root.theme.drawButton(context, this)
+        root!!.theme.drawButton(context, this)
     }
 
     override fun close() {

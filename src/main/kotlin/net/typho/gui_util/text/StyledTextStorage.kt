@@ -17,7 +17,7 @@ class StyledTextStorage : StyledTextVisitor, StyledTextSupplier {
             visitor.setStyle(style)
             visitor.setColor(color)
             decorations.values.forEach { (decoration, value) -> visitor.enableDecorationUnchecked(decoration, value) }
-            visitor.visit(text)
+            visitor.accept(text)
         }
     }
 
@@ -30,7 +30,7 @@ class StyledTextStorage : StyledTextVisitor, StyledTextSupplier {
     @JvmField
     val sections = mutableListOf<Single>()
 
-    override fun visit(text: CharSequence): StyledTextStorage {
+    override fun accept(text: CharSequence): StyledTextStorage {
         sections.add(Single(text, style, color, decorations.toMutableMap()))
         return this
     }

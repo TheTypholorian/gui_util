@@ -15,6 +15,11 @@ abstract class GuiBranch : GuiLeaf(), GuiPositioner {
 
             it.parent = this
             it.onAdded(this)
+
+            if (it.dirty) {
+                it.dirty = false
+                markDirty()
+            }
         },
         {
             it.parent = null
@@ -47,8 +52,8 @@ abstract class GuiBranch : GuiLeaf(), GuiPositioner {
         children.forEach { it.onKeyPressed(key, scancode, action, modifiers) }
     }
 
-    override fun onCharTyped(character: Char) {
-        children.forEach { it.onCharTyped(character) }
+    override fun onCharTyped(char: Char) {
+        children.forEach { it.onCharTyped(char) }
     }
 
     override fun onMouseButtonPressed(button: Int, action: Int, modifiers: Int, pos: GuiPoint) {
