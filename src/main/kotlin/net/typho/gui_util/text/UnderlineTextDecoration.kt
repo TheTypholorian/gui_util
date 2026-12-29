@@ -16,15 +16,15 @@ object UnderlineTextDecoration : TextDecoration<Color?> {
         var maxX = x
         var y = y
 
-        override fun move(x: Float, y: Float) {
+        override fun newLine(x: Float, y: Float) {
             finish()
             this.minX = x
             this.maxX = x
             this.y = y
         }
 
-        override fun render(glyph: Glyph, x: Float) {
-            maxX = x + glyph.xAdvance
+        override fun render(char: Char, minX: Float, maxX: Float) {
+            this.maxX = maxX
         }
 
         override fun finish() {

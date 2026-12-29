@@ -125,7 +125,19 @@ open class TextEditorController<C : Caret, S : TextEditorStorage<C>>(
                 GLFW_KEY_A -> {
                     if ((modifiers and GLFW_MOD_CONTROL) != 0) {
                         carets.clear()
-                        carets.add(this@TextEditorController.storage.selectAll())
+                        carets.add(storage.selectAll())
+                        draw()
+                    }
+                }
+                GLFW_KEY_Z -> {
+                    if ((modifiers and GLFW_MOD_CONTROL) != 0) {
+                        storage.undo(carets)
+                        draw()
+                    }
+                }
+                GLFW_KEY_Y -> {
+                    if ((modifiers and GLFW_MOD_CONTROL) != 0) {
+                        storage.redo(carets)
                         draw()
                     }
                 }
@@ -165,7 +177,7 @@ open class TextEditorController<C : Caret, S : TextEditorStorage<C>>(
                     carets.forEach { it.select(pos) }
                 } else {
                     carets.clear()
-                    carets.add(this@TextEditorController.storage.pick(pos))
+                    carets.add(storage.pick(pos))
                 }
 
                 mouseDown = true

@@ -8,8 +8,8 @@ import net.typho.gui_util.text.StyledTextSupplier
 import net.typho.gui_util.text.editor.StringTextEditorStorage
 import net.typho.gui_util.text.editor.TextEditorController
 import net.typho.rendering_util.glfw.GlfwCursors
-import net.typho.rendering_util.util.Anchor
 import net.typho.standard_util.collection.parsingIterator
+import net.typho.standard_util.gui.Anchor
 import net.typho.standard_util.gui.GuiPoint
 import net.typho.standard_util.string.subView
 
@@ -137,7 +137,7 @@ open class GuiTextEditor(
         }
 
         for (caret in controller.carets) {
-            val line = storage.lines.getOrNull(caret.line) ?: StringTextEditorStorage.Line.EMPTY
+            val line = storage.lines.getOrNull(storage.getLine(caret.index)) ?: StringTextEditorStorage.Line.EMPTY
             val offset = storage.font.getLineWidth(storage.text.subView(line.range.first..caret.index))
             val x = line.bounds.minX + offset
             val halfWidth = (fontFamily.fontSize / 30).coerceAtLeast(1f)

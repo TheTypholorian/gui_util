@@ -9,15 +9,10 @@ import net.typho.rendering_util.api.*
 import net.typho.rendering_util.glfw.GlfwWindow
 import net.typho.rendering_util.opengl.GlBufferTarget
 import net.typho.rendering_util.opengl.GlBufferUsage
-import net.typho.rendering_util.util.Anchor
-import net.typho.rendering_util.util.ElementOffset
 import net.typho.rendering_util.util.QuadVertexArray
 import net.typho.rendering_util.util.ShaderDefines
 import net.typho.standard_util.buffer.putColor
-import net.typho.standard_util.gui.Color
-import net.typho.standard_util.gui.GuiPoint
-import net.typho.standard_util.gui.GuiRect
-import net.typho.standard_util.gui.GuiSize
+import net.typho.standard_util.gui.*
 import java.nio.ByteBuffer
 
 abstract class GuiContextImpl(
@@ -34,6 +29,17 @@ abstract class GuiContextImpl(
     }
 
     abstract val framebufferSize: GuiSize
+    override val transform = object : TransformStack() {
+        override fun push(): TransformStack {
+            currentDraw?.flush()
+            return super.push()
+        }
+
+        override fun pop(): TransformStack {
+            currentDraw?.flush()
+            return super.pop()
+        }
+    }
 
     @JvmField
     val quadPipeline = parent.createPipeline(RenderSetup(shaders.get(
@@ -86,10 +92,6 @@ abstract class GuiContextImpl(
     }
 
     @JvmField
-    val tempQuadBuffer = getTempBuffer(GuiVertexFormats.quad)
-    @JvmField
-    val tempTexturedQuadBuffer = getTempBuffer(GuiVertexFormats.texturedQuad)
-    @JvmField
     val tempRoundedQuadBuffer = getTempBuffer(GuiVertexFormats.roundedQuad)
 
     var currentDraw: BatchedDrawType? = null
@@ -103,7 +105,7 @@ abstract class GuiContextImpl(
     val quadBatchedDrawType = BatchedDrawType(GuiVertexFormats.quad) { type, quads ->
         parent.createPass(quadPipeline).use { pass ->
             pass.vertexArray = type.buffer.get()
-            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.`interface`.pixelInfo.set(framebufferSize, transform)
             pass.drawIndexed(GpuPrimitiveType.TRIANGLES, quads * 6, GpuDataType.UNSIGNED_INT)
         }
     }
@@ -111,7 +113,7 @@ abstract class GuiContextImpl(
     val texturedQuadDrawType = TexturedBatchedDrawType(GuiVertexFormats.texturedQuad) { type, quads ->
         parent.createPass(texturedQuadPipeline).use { pass ->
             pass.vertexArray = type.buffer.get()
-            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.`interface`.pixelInfo.set(framebufferSize, transform)
             pass.`interface`.texture.set(type.texture!!)
             pass.drawIndexed(GpuPrimitiveType.TRIANGLES, quads * 6, GpuDataType.UNSIGNED_INT)
         }
@@ -120,7 +122,7 @@ abstract class GuiContextImpl(
     val singleChannelTexturedQuadDrawType = TexturedBatchedDrawType(GuiVertexFormats.texturedQuad) { type, quads ->
         parent.createPass(singleChannelTexturedQuadPipeline).use { pass ->
             pass.vertexArray = type.buffer.get()
-            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.`interface`.pixelInfo.set(framebufferSize, transform)
             pass.`interface`.texture.set(type.texture!!)
             pass.drawIndexed(GpuPrimitiveType.TRIANGLES, quads * 6, GpuDataType.UNSIGNED_INT)
         }
@@ -195,7 +197,7 @@ abstract class GuiContextImpl(
         }
         parent.createPass(roundedQuadPipeline).use { pass ->
             pass.vertexArray = tempRoundedQuadBuffer.get()
-            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.`interface`.pixelInfo.set(framebufferSize, transform)
             pass.`interface`.rectangleInfo.set(maxX - minX, maxY - minY, radiusX, radiusY)
             pass.drawIndexed(GpuPrimitiveType.TRIANGLES, 6, GpuDataType.UNSIGNED_INT)
         }
@@ -217,7 +219,7 @@ abstract class GuiContextImpl(
         }
         parent.createPass(circlePipeline).use { pass ->
             pass.vertexArray = tempRoundedQuadBuffer.get()
-            pass.`interface`.pixelInfo.set(framebufferSize, GuiPoint.zero)
+            pass.`interface`.pixelInfo.set(framebufferSize, transform)
             pass.drawIndexed(GpuPrimitiveType.TRIANGLES, 6, GpuDataType.UNSIGNED_INT)
         }
     }
@@ -254,9 +256,9 @@ abstract class GuiContextImpl(
 
             written++
 
-            if (written == BATCH_SIZE) {
+            //if (written == BATCH_SIZE) {
                 flush()
-            }
+            //}
         }
 
         override fun close() {
@@ -306,15 +308,18 @@ abstract class GuiContextImpl(
                                 '\n' -> {
                                     x = origin.x.toFloat()
                                     y += font.lineHeight
-                                    visitor.move(x, y)
+                                    visitor.newLine(x, y)
                                 }
                                 '\t' -> {
-                                    x = font.alignTab(x)
+                                    val x1 = font.alignTab(x)
+                                    visitor.render(char, x, x1)
+                                    x = x1
                                 }
                                 else -> {
                                     val glyph = font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")
-                                    visitor.render(glyph, x)
-                                    x += glyph.xAdvance
+                                    val x1 = x + glyph.xAdvance
+                                    visitor.render(char, x, x1)
+                                    x = x1
                                 }
                             }
                         }
@@ -364,15 +369,18 @@ abstract class GuiContextImpl(
                                 '\n' -> {
                                     x = origin.x.toFloat()
                                     y += font.lineHeight
-                                    visitor.move(x, y)
+                                    visitor.newLine(x, y)
                                 }
                                 '\t' -> {
-                                    x = font.alignTab(x)
+                                    val x1 = font.alignTab(x)
+                                    visitor.render(char, x, x1)
+                                    x = x1
                                 }
                                 else -> {
                                     val glyph = font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")
-                                    visitor.render(glyph, x)
-                                    x += glyph.xAdvance
+                                    val x1 = x + glyph.xAdvance
+                                    visitor.render(char, x, x1)
+                                    x = x1
                                 }
                             }
                         }
@@ -415,7 +423,7 @@ abstract class GuiContextImpl(
     }
 
     override fun flush() {
-        currentDraw = null
+        currentDraw?.flush()
     }
 
     override fun close() {

@@ -1,9 +1,12 @@
 layout(std140) uniform PixelInfo {
+    mat4 transform;
     ivec2 screenSize;
-    ivec2 screenOffset;
 } u_PixelInfo;
 
 vec4 pixelsToPosition(vec3 pixels) {
-    vec2 topLeft = (pixels.xy + u_PixelInfo.screenOffset) / vec2(u_PixelInfo.screenSize);
-    return vec4(vec2(topLeft.x, 1 - topLeft.y) * 2 - 1, pixels.z, 1.0);
+    vec4 transformed = u_PixelInfo.transform * vec4(pixels, 1.0);
+    transformed.y = u_PixelInfo.screenSize.y - transformed.y;
+    transformed.xy /= vec2(u_PixelInfo.screenSize);
+    transformed.xy = transformed.xy * 2 - 1;
+    return transformed;
 }

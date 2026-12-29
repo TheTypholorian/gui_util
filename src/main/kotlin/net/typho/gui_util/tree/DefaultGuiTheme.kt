@@ -1,7 +1,7 @@
 package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
-import net.typho.rendering_util.util.Anchor
+import net.typho.standard_util.gui.Anchor
 import net.typho.standard_util.gui.Color
 
 object DefaultGuiTheme : GuiTheme {

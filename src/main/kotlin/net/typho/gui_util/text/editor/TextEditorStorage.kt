@@ -8,4 +8,8 @@ interface TextEditorStorage<C : Caret> {
     fun pick(pos: GuiPoint): C
 
     fun selectAll(): C
+
+    fun undo(carets: MutableList<C>)
+
+    fun redo(carets: MutableList<C>)
 }

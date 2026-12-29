@@ -1,6 +1,7 @@
 package net.typho.gui_util.text.editor
 
 import net.typho.gui_util.text.Font
+import net.typho.standard_util.collection.SetSizeQueue
 import net.typho.standard_util.gui.GuiPoint
 import net.typho.standard_util.gui.GuiRect
 import net.typho.standard_util.string.subView
@@ -15,7 +16,7 @@ open class StringTextEditorStorage(
 ) : TextEditorStorage<StringTextEditorStorage.StringCaret> {
     protected var cachedLines: List<Line>? = null
     var text = text
-        set(value) {
+        protected set(value) {
             field = value
             cachedLines = null
         }
@@ -23,6 +24,72 @@ open class StringTextEditorStorage(
         get() = text.length
     val lines: List<Line>
         get() = cachedLines ?: calculateLines().also { cachedLines = it }
+
+    @JvmField
+    val edits = SetSizeQueue<Edit>(50)
+    @JvmField
+    var editIndex = 0
+
+    fun clearRedo() {
+        edits.removeLast(edits.size - editIndex)
+    }
+
+    fun insert(index: Int, string: String) {
+        addEdit(Edit(index, "", string))
+        text = text.substring(0, index) + string + text.substring(index)
+        clearRedo()
+    }
+
+    fun replace(range: IntRange, string: String): String {
+        val old = text.substring(range)
+        addEdit(Edit(range.first, old, string))
+        text = text.replaceRange(range, string)
+        clearRedo()
+        return old
+    }
+
+    fun remove(range: IntRange): String {
+        val old = text.substring(range)
+        addEdit(Edit(range.first, old, ""))
+        text = text.removeRange(range)
+        clearRedo()
+        return old
+    }
+
+    fun remove(index: Int) {
+        addEdit(Edit(index, text[index].toString(), ""))
+        text = text.substring(0, index) + text.substring(index + 1)
+        clearRedo()
+    }
+
+    fun addEdit(edit: Edit) {
+        edits.add(edit)
+        editIndex++
+    }
+
+    override fun undo(carets: MutableList<StringCaret>) {
+        if (editIndex > 0) {
+            val edit = edits[editIndex - 1]
+            text = text.replaceRange(edit.index, edit.index + edit.after.length, edit.before)
+            editIndex--
+            carets.forEach {
+                it.index = it.index.coerceIn(0, text.length)
+                it.selectionIndex = it.selectionIndex?.coerceIn(0, text.length)
+            }
+        }
+    }
+
+    override fun redo(carets: MutableList<StringCaret>) {
+        if (editIndex < edits.size) {
+            val edit = edits[editIndex]
+            text = text.replaceRange(edit.index, edit.index + edit.before.length, edit.after)
+            editIndex++
+            carets.forEach {
+                it.index = it.index.coerceIn(0, text.length)
+                it.selectionIndex = it.selectionIndex?.coerceIn(0, text.length)
+            }
+        }
+    }
 
     protected open fun calculateLines(): List<Line> {
         var y = 0f
@@ -42,7 +109,6 @@ open class StringTextEditorStorage(
 
     override fun pick(pos: GuiPoint): StringCaret {
         val lineIndex = (pos.y / font.lineHeight).toInt().coerceAtLeast(0).coerceAtMost(lines.size - 1)
-
         val line = lines[lineIndex]
         var x = 0f
 
@@ -53,7 +119,7 @@ open class StringTextEditorStorage(
                 val x1 = font.alignTab(x)
 
                 if ((x1 + x) / 2 >= pos.x) {
-                    return StringCaret(index, lineIndex)
+                    return StringCaret(index)
                 }
 
                 x = x1
@@ -61,18 +127,26 @@ open class StringTextEditorStorage(
                 val glyph = font[char]!!
 
                 if (x + glyph.xAdvance / 2 >= pos.x) {
-                    return StringCaret(index, lineIndex)
+                    return StringCaret(index)
                 }
 
                 x += glyph.xAdvance
             }
         }
 
-        return StringCaret(line.range.last, lineIndex)
+        return StringCaret(line.range.last)
     }
 
     override fun selectAll(): StringCaret {
-        return StringCaret(text.length, lines.size - 1, 0)
+        return StringCaret(text.length, 0)
+    }
+
+    fun getLine(index: Int) = lines.binarySearch {
+        when {
+            index < it.range.first -> 1
+            index > it.range.last -> -1
+            else -> 0
+        }
     }
 
     class Line(
@@ -90,10 +164,18 @@ open class StringTextEditorStorage(
         }
     }
 
+    data class Edit(
+        @JvmField
+        val index: Int,
+        @JvmField
+        val before: String,
+        @JvmField
+        val after: String
+    )
+
     open inner class StringCaret(
-        // index is absolute, line is just for rendering
-        @JvmField var index: Int,
-        @JvmField var line: Int,
+        @JvmField
+        var index: Int,
         @JvmField
         var selectionIndex: Int? = null
     ) : Caret {
@@ -102,7 +184,11 @@ open class StringTextEditorStorage(
             selectionIndex = null
         }
 
-        override fun left() = left(1)
+        override fun left() {
+            if (index > 0) {
+                left(1)
+            }
+        }
 
         override fun leftWord() {
             var index = index
@@ -126,7 +212,11 @@ open class StringTextEditorStorage(
             selectionIndex = null
         }
 
-        override fun right() = right(1)
+        override fun right() {
+            if (index < text.length) {
+                right(1)
+            }
+        }
 
         override fun rightWord() {
             var index = index
@@ -146,11 +236,12 @@ open class StringTextEditorStorage(
         }
 
         override fun up() {
+            val line = getLine(index)
+
             if (line == 0) {
                 index = 0
             } else {
                 val targetX = font.getLineWidth(text.subView(lines[line].range.first..index))
-                line--
                 val line = lines[line]
                 var x = 0f
 
@@ -176,11 +267,12 @@ open class StringTextEditorStorage(
         }
 
         override fun down() {
+            val line = getLine(index)
+
             if (line == lines.size - 1) {
                 index = length
             } else {
                 val targetX = font.getLineWidth(text.subView(lines[line].range.first..index))
-                line++
                 val line = lines[line]
                 var x = 0f
 
@@ -207,7 +299,6 @@ open class StringTextEditorStorage(
 
         override fun type(string: String) {
             insert(string)
-            line += string.count { it == '\n' }
             right(string.length)
         }
 
@@ -215,17 +306,12 @@ open class StringTextEditorStorage(
             val selectionIndex = selectionIndex
 
             if (selectionIndex == null) {
-                text = when (index) {
-                    0 -> string + text
-                    length -> text + string
-                    else -> text.substring(0, index) + string + text.substring(index)
-                }
+                insert(index, string)
             } else {
                 if (index > selectionIndex) {
-                    text = text.substring(0, selectionIndex) + string + text.substring(index)
-                    right()
+                    right(replace(selectionIndex until index, string).length)
                 } else {
-                    text = text.substring(0, index) + string + text.substring(selectionIndex)
+                    replace(index until selectionIndex, string)
                 }
 
                 this.selectionIndex = null
@@ -240,7 +326,6 @@ open class StringTextEditorStorage(
             }
 
             index = other.index
-            line = other.line
         }
 
         override fun backspace() {
@@ -251,30 +336,18 @@ open class StringTextEditorStorage(
             val selectionIndex = selectionIndex
 
             if (selectionIndex == null) {
-                text = when (index) {
-                    0 -> return
-                    length -> {
-                        if (text.last() == '\n') {
-                            line--
-                        }
-
-                        text.substring(0, text.length - 1)
-                    }
-                    else -> {
-                        if (text[index] == '\n') {
-                            line--
-                        }
-
-                        text.substring(0, index - 1) + text.substring(index)
-                    }
+                if (index == 0) {
+                    return
                 }
 
+                remove(index - 1)
                 left()
             } else {
                 val min = minOf(index, selectionIndex)
                 val max = maxOf(index, selectionIndex)
-                line -= text.subView(min, max).count { it == '\n' }
-                text = text.substring(0, min) + text.substring(max)
+
+                remove(min until max)
+
                 index = min
                 this.selectionIndex = null
             }
@@ -303,7 +376,7 @@ open class StringTextEditorStorage(
                 i++
             }
 
-            text = text.substring(0, index) + text.substring(this.index)
+            remove(index until this.index)
             left(i)
         }
 
@@ -317,11 +390,11 @@ open class StringTextEditorStorage(
                 return
             }
 
-            text = when (index) {
-                0 -> text.substring(1)
-                length -> return
-                else -> text.substring(0, index) + text.substring(index + 1)
+            if (index == length) {
+                return
             }
+
+            remove(index)
         }
 
         override fun deleteWord() {
@@ -344,12 +417,12 @@ open class StringTextEditorStorage(
                 index++
             }
 
-            text = text.substring(0, this.index) + text.substring(index)
+            remove(this.index until index)
         }
 
         override fun copy() {
             if (selectionIndex == null) {
-                val line = lines[line]
+                val line = lines[getLine(index)]
                 index = line.rangeExclusive.last
                 selectionIndex = line.range.first
             }
