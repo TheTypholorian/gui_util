@@ -134,13 +134,13 @@ abstract class GuiContextImpl(
         x2: Float, y2: Float, color2: Color,
         x3: Float, y3: Float, color3: Color
     ) {
-        val scissor = scissor.current()
+        val offset = scissor.last()?.pos ?: GuiPoint.zero
         currentDraw = quadBatchedDrawType
         quadBatchedDrawType.writeQuad {
-            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putFloat(0f).putColor(color0)
-            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putFloat(0f).putColor(color1)
-            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putFloat(0f).putColor(color2)
-            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putFloat(0f).putColor(color3)
+            putFloat(x0 + offset.x).putFloat(y0 + offset.y).putFloat(0f).putColor(color0)
+            putFloat(x1 + offset.x).putFloat(y1 + offset.y).putFloat(0f).putColor(color1)
+            putFloat(x2 + offset.x).putFloat(y2 + offset.y).putFloat(0f).putColor(color2)
+            putFloat(x3 + offset.x).putFloat(y3 + offset.y).putFloat(0f).putColor(color3)
         }
     }
 
@@ -151,13 +151,13 @@ abstract class GuiContextImpl(
         x2: Float, y2: Float, u2: Float, v2: Float, color2: Color,
         x3: Float, y3: Float, u3: Float, v3: Float, color3: Color
     ) {
-        val scissor = scissor.current()
+        val offset = scissor.last()?.pos ?: GuiPoint.zero
         currentDraw = texturedQuadDrawType
         texturedQuadDrawType.writeQuad {
-            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putFloat(0f).putColor(color0).putFloat(u0).putFloat(v0)
-            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putFloat(0f).putColor(color1).putFloat(u1).putFloat(v1)
-            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putFloat(0f).putColor(color2).putFloat(u2).putFloat(v2)
-            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putFloat(0f).putColor(color3).putFloat(u3).putFloat(v3)
+            putFloat(x0 + offset.x).putFloat(y0 + offset.y).putFloat(0f).putColor(color0).putFloat(u0).putFloat(v0)
+            putFloat(x1 + offset.x).putFloat(y1 + offset.y).putFloat(0f).putColor(color1).putFloat(u1).putFloat(v1)
+            putFloat(x2 + offset.x).putFloat(y2 + offset.y).putFloat(0f).putColor(color2).putFloat(u2).putFloat(v2)
+            putFloat(x3 + offset.x).putFloat(y3 + offset.y).putFloat(0f).putColor(color3).putFloat(u3).putFloat(v3)
         }
     }
 
@@ -168,14 +168,14 @@ abstract class GuiContextImpl(
         x2: Float, y2: Float, u2: Float, v2: Float, color2: Color,
         x3: Float, y3: Float, u3: Float, v3: Float, color3: Color
     ) {
-        val scissor = scissor.current()
+        val offset = scissor.last()?.pos ?: GuiPoint.zero
         currentDraw = singleChannelTexturedQuadDrawType
         singleChannelTexturedQuadDrawType.texture = texture
         singleChannelTexturedQuadDrawType.writeQuad {
-            putFloat(x0 + scissor.minX).putFloat(y0 + scissor.minY).putFloat(0f).putColor(color0).putFloat(u0).putFloat(v0)
-            putFloat(x1 + scissor.minX).putFloat(y1 + scissor.minY).putFloat(0f).putColor(color1).putFloat(u1).putFloat(v1)
-            putFloat(x2 + scissor.minX).putFloat(y2 + scissor.minY).putFloat(0f).putColor(color2).putFloat(u2).putFloat(v2)
-            putFloat(x3 + scissor.minX).putFloat(y3 + scissor.minY).putFloat(0f).putColor(color3).putFloat(u3).putFloat(v3)
+            putFloat(x0 + offset.x).putFloat(y0 + offset.y).putFloat(0f).putColor(color0).putFloat(u0).putFloat(v0)
+            putFloat(x1 + offset.x).putFloat(y1 + offset.y).putFloat(0f).putColor(color1).putFloat(u1).putFloat(v1)
+            putFloat(x2 + offset.x).putFloat(y2 + offset.y).putFloat(0f).putColor(color2).putFloat(u2).putFloat(v2)
+            putFloat(x3 + offset.x).putFloat(y3 + offset.y).putFloat(0f).putColor(color3).putFloat(u3).putFloat(v3)
         }
     }
 
@@ -188,12 +188,12 @@ abstract class GuiContextImpl(
         radiusY: Float,
         color: Color
     ) {
-        val scissor = scissor.current()
+        val offset = scissor.last()?.pos ?: GuiPoint.zero
         parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempRoundedQuadBuffer.vertexBuffer.slice()) {
-            putFloat(minX + scissor.minX).putFloat(minY + scissor.minY).putFloat(0f).putColor(color).putFloat(0f).putFloat(0f)
-            putFloat(minX + scissor.minX).putFloat(maxY + scissor.minY).putFloat(0f).putColor(color).putFloat(0f).putFloat(maxY - minY)
-            putFloat(maxX + scissor.minX).putFloat(maxY + scissor.minY).putFloat(0f).putColor(color).putFloat(maxX - minX).putFloat(maxY - minY)
-            putFloat(maxX + scissor.minX).putFloat(minY + scissor.minY).putFloat(0f).putColor(color).putFloat(maxX - minX).putFloat(0f)
+            putFloat(minX + offset.x).putFloat(minY + offset.y).putFloat(0f).putColor(color).putFloat(0f).putFloat(0f)
+            putFloat(minX + offset.x).putFloat(maxY + offset.y).putFloat(0f).putColor(color).putFloat(0f).putFloat(maxY - minY)
+            putFloat(maxX + offset.x).putFloat(maxY + offset.y).putFloat(0f).putColor(color).putFloat(maxX - minX).putFloat(maxY - minY)
+            putFloat(maxX + offset.x).putFloat(minY + offset.y).putFloat(0f).putColor(color).putFloat(maxX - minX).putFloat(0f)
         }
         parent.createPass(roundedQuadPipeline).use { pass ->
             pass.vertexArray = tempRoundedQuadBuffer.get()
@@ -210,12 +210,12 @@ abstract class GuiContextImpl(
         radiusY: Float,
         color: Color
     ) {
-        val scissor = scissor.current()
+        val offset = scissor.last()?.pos ?: GuiPoint.zero
         parent.uploadToBuffer(GlBufferTarget.ARRAY_BUFFER, tempRoundedQuadBuffer.vertexBuffer.slice()) {
-            putFloat(x - radiusX + scissor.minX).putFloat(y - radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(-1f).putFloat(-1f)
-            putFloat(x - radiusX + scissor.minX).putFloat(y + radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(-1f).putFloat(1f)
-            putFloat(x + radiusX + scissor.minX).putFloat(y + radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(1f).putFloat(1f)
-            putFloat(x + radiusX + scissor.minX).putFloat(y - radiusY + scissor.minY).putFloat(0f).putColor(color).putFloat(1f).putFloat(-1f)
+            putFloat(x - radiusX + offset.x).putFloat(y - radiusY + offset.y).putFloat(0f).putColor(color).putFloat(-1f).putFloat(-1f)
+            putFloat(x - radiusX + offset.x).putFloat(y + radiusY + offset.y).putFloat(0f).putColor(color).putFloat(-1f).putFloat(1f)
+            putFloat(x + radiusX + offset.x).putFloat(y + radiusY + offset.y).putFloat(0f).putColor(color).putFloat(1f).putFloat(1f)
+            putFloat(x + radiusX + offset.x).putFloat(y - radiusY + offset.y).putFloat(0f).putColor(color).putFloat(1f).putFloat(-1f)
         }
         parent.createPass(circlePipeline).use { pass ->
             pass.vertexArray = tempRoundedQuadBuffer.get()
@@ -451,6 +451,8 @@ abstract class GuiContextImpl(
                 flush()
                 parent.pop()
             }
+
+            override fun last() = parent.last()
 
             override fun current() = parent.current()
         }

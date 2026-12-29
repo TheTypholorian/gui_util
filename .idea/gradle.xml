@@ -12,6 +12,11 @@
                   <project path="$PROJECT_DIR$/../rendering_util" />
                 </projects>
               </build>
+              <build path="$PROJECT_DIR$/../standard_util" name="standard_util">
+                <projects>
+                  <project path="$PROJECT_DIR$/../standard_util" />
+                </projects>
+              </build>
             </builds>
           </compositeBuild>
         </compositeConfiguration>
@@ -20,6 +25,7 @@
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/../rendering_util" />
+            <option value="$PROJECT_DIR$/../standard_util" />
           </set>
         </option>
         <option name="myGradleHome" value="" />

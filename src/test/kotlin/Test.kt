@@ -2,6 +2,7 @@
 import net.typho.gui_util.resources.ResourceLoader
 import net.typho.gui_util.text.StyledTextStorage
 import net.typho.gui_util.tree.GuiButton
+import net.typho.gui_util.tree.GuiScrollBranch
 import net.typho.gui_util.tree.GuiTextEditor
 import net.typho.gui_util.tree.GuiWindow
 import net.typho.rendering_util.glfw.GlfwInit
@@ -32,17 +33,19 @@ fun main() {
             println("Clicked $button")
         }
     })
-    window.children.add(object : GuiTextEditor(
-        window.theme.getFont(window.guiContext), // TODO,
-        "Testing tabs?\nX\ttest"
-        //Path("src/main/kotlin/net/typho/gui_util/text/editor/StringTextEditorStorage.kt")
-        //    .readText()
-        //    .normalizeLineSeparators() // TODO
-    ) {
-        init {
-            bounds = GuiRect.PosSize(50, 200, 600, 3000)
+    window.children.add(
+        GuiScrollBranch().also {
+            it.bounds = GuiRect.PosSize(50, 200, 10000, 10000)
+
+            it.children.add(GuiTextEditor(
+                window.theme.getFont(window.guiContext), // TODO,
+                "Testing tabs?\nX\ttest"
+                //Path("src/main/kotlin/net/typho/gui_util/text/editor/StringTextEditorStorage.kt")
+                //    .readText()
+                //    .normalizeLineSeparators() // TODO
+            ))
         }
-    })
+    )
 
     // TODO
     glEnable(GL_BLEND)

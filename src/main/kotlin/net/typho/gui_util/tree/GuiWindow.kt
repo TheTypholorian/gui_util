@@ -38,17 +38,20 @@ open class GuiWindow(
             window.context.viewport(0, 0, width, height)
             markDirty()
         }
-        window.setKeyCallback { _, key, scancode, action, modifiers ->
-            onKeyPressed(key, scancode, action, modifiers)
-        }
         window.setCharCallback { _, char ->
             onCharTyped(char.toChar())
         }
-        window.setMouseButtonCallback { _, button, action, modifiers ->
-            onMouseButtonPressed(button, action, modifiers, GuiPoint.Impl(window.cursorPos))
-        }
         window.setCursorPosCallback { _, x, y ->
             onCursorMoved(GuiPoint.Impl(x.toInt(), y.toInt()))
+        }
+        window.setKeyCallback { _, key, scancode, action, modifiers ->
+            onKeyPressed(key, scancode, action, modifiers)
+        }
+        window.setMouseButtonCallback { _, button, action, modifiers ->
+            onMouseButtonPressed(button, action, modifiers, window.cursorPos)
+        }
+        window.setScrollCallback { _, x, y ->
+            onScroll(x, y, window.cursorPos)
         }
     }
 

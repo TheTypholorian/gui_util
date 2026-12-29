@@ -1,14 +1,11 @@
 package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
-import net.typho.gui_util.input.CharTypeObserver
-import net.typho.gui_util.input.CursorMoveObserver
-import net.typho.gui_util.input.KeyPressObserver
-import net.typho.gui_util.input.MouseButtonObserver
+import net.typho.gui_util.input.*
 import net.typho.standard_util.gui.GuiPoint
 import net.typho.standard_util.gui.GuiRect
 
-abstract class GuiLeaf : AutoCloseable, CharTypeObserver, CursorMoveObserver, KeyPressObserver, MouseButtonObserver {
+abstract class GuiLeaf : AutoCloseable, CharTypeObserver, CursorMoveObserver, KeyPressObserver, MouseButtonObserver, ScrollObserver {
     var parent: GuiBranch? = null
     	internal set
     private val bounds0 = GuiRect.MinMax()
@@ -16,7 +13,7 @@ abstract class GuiLeaf : AutoCloseable, CharTypeObserver, CursorMoveObserver, Ke
      * Relative to parent
      */
     open var bounds: GuiRect
-        get() = parent?.getLeafPosition(this) ?: bounds0
+        get() = parent?.getLeafPosition(this, bounds0) ?: bounds0
         set(value) {
             bounds0.set(value)
             onBoundsChanged() // TODO
@@ -72,6 +69,15 @@ abstract class GuiLeaf : AutoCloseable, CharTypeObserver, CursorMoveObserver, Ke
         modifiers: Int,
         pos: GuiPoint
     ) = Unit
+
+    /**
+     * Coordinates are relative to this leaf, but input will be received for any scrolling across the entire window.
+     */
+    override fun onScroll(
+        x: Double,
+        y: Double,
+        pos: GuiPoint
+    )  = Unit
 
     override fun close() {
     }

@@ -44,16 +44,26 @@ abstract class GuiBranch : GuiLeaf(), GuiPositioner {
      *
      * Relative to this.
      */
-    override fun getLeafPosition(leaf: GuiLeaf): GuiRect? {
+    override fun getLeafPosition(leaf: GuiLeaf, desired: GuiRect?): GuiRect? {
         return null
     }
 
-    override fun onKeyPressed(key: Int, scancode: Int, action: Int, modifiers: Int) {
-        children.forEach { it.onKeyPressed(key, scancode, action, modifiers) }
+    override fun onCharTyped(char: Char) {
+        children.forEach {
+            it.onCharTyped(char)
+        }
     }
 
-    override fun onCharTyped(char: Char) {
-        children.forEach { it.onCharTyped(char) }
+    override fun onKeyPressed(key: Int, scancode: Int, action: Int, modifiers: Int) {
+        children.forEach {
+            it.onKeyPressed(key, scancode, action, modifiers)
+        }
+    }
+
+    override fun onCursorMoved(pos: GuiPoint) {
+        children.forEach {
+            it.onCursorMoved(pos - it.bounds.pos)
+        }
     }
 
     override fun onMouseButtonPressed(button: Int, action: Int, modifiers: Int, pos: GuiPoint) {
@@ -62,9 +72,9 @@ abstract class GuiBranch : GuiLeaf(), GuiPositioner {
         }
     }
 
-    override fun onCursorMoved(pos: GuiPoint) {
+    override fun onScroll(x: Double, y: Double, pos: GuiPoint) {
         children.forEach {
-            it.onCursorMoved(pos - it.bounds.pos)
+            it.onScroll(x, y, pos - it.bounds.pos)
         }
     }
 

@@ -423,7 +423,7 @@ open class StringTextEditorStorage(
         override fun copy() {
             if (selectionIndex == null) {
                 val line = lines[getLine(index)]
-                index = line.rangeExclusive.last
+                index = line.range.last
                 selectionIndex = line.range.first
             }
 
