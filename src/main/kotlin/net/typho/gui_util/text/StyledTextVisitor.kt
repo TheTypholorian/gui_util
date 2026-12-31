@@ -3,11 +3,8 @@ package net.typho.gui_util.text
 import net.typho.gui_util.context.GuiContext
 import net.typho.standard_util.gui.Color
 
-/**
- * All methods should return `this`
- */
 interface StyledTextVisitor {
-    fun accept(text: CharSequence): StyledTextVisitor
+    fun accept(text: CharSequence)
 
     /**
      * Default style names can be found in [FontStyles], and should be in PascalCase.
@@ -16,18 +13,18 @@ interface StyledTextVisitor {
      *
      * Defaults to [FontStyles.REGULAR] if a style is not supported.
      */
-    fun setStyle(value: String): StyledTextVisitor
+    fun setStyle(value: String)
 
-    fun setColor(value: Color?): StyledTextVisitor
+    fun setColor(value: Color?)
 
-    fun <V> enableDecoration(type: TextDecoration<V>, value: V): StyledTextVisitor
+    fun <V> enableDecoration(type: TextDecoration<V>, value: V)
 
     @Suppress("UNCHECKED_CAST")
     fun <V> enableDecorationUnchecked(type: TextDecoration<V>, value: Any?) = enableDecoration(type, value as V)
 
     fun <V : Any> enableDecoration(type: TextDecoration<V?>) = enableDecoration(type, null)
 
-    fun disableDecoration(type: TextDecoration<*>): StyledTextVisitor
+    fun disableDecoration(type: TextDecoration<*>)
 
     data class DecorationAndValue<V>(
         @JvmField

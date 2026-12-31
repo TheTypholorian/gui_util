@@ -153,7 +153,7 @@ class STBFontFamily(
         }
 
         text.render(object : StyledTextVisitor {
-            override fun accept(text: CharSequence): StyledTextVisitor {
+            override fun accept(text: CharSequence) {
                 text.forEach { char ->
                     currentLineHeight = maxOf(currentLineHeight, font.lineHeight)
 
@@ -163,26 +163,19 @@ class STBFontFamily(
                         else -> x += (font[char] ?: throw IllegalArgumentException("Unsupported char '$char'")).xAdvance
                     }
                 }
-
-                return this
             }
 
-            override fun setStyle(value: String): StyledTextVisitor {
+            override fun setStyle(value: String) {
                 font = getFont(value)
-
-                return this
             }
 
-            override fun setColor(value: Color?): StyledTextVisitor {
-                return this
+            override fun setColor(value: Color?) {
             }
 
-            override fun <V> enableDecoration(type: TextDecoration<V>, value: V): StyledTextVisitor {
-                return this
+            override fun <V> enableDecoration(type: TextDecoration<V>, value: V) {
             }
 
-            override fun disableDecoration(type: TextDecoration<*>): StyledTextVisitor {
-                return this
+            override fun disableDecoration(type: TextDecoration<*>) {
             }
         })
 

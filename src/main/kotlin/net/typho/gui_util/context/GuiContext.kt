@@ -6,6 +6,7 @@ import net.typho.rendering_util.api.GpuTexture2D
 import net.typho.rendering_util.api.ScissorStack
 import net.typho.standard_util.gui.Color
 import net.typho.standard_util.gui.ElementOffset
+import net.typho.standard_util.gui.GuiPoint
 import net.typho.standard_util.gui.GuiRect
 
 /**
@@ -313,14 +314,14 @@ interface GuiContext {
 
     fun getFont(family: String, fontSize: Float): FontFamily
 
-    fun drawText(text: CharSequence, color: Color, family: FontFamily, position: ElementOffset) = drawText(
+    fun drawText(text: CharSequence, color: Color, family: FontFamily, position: GuiPoint) = drawText(
         { it.accept(text) },
         color,
         family,
         position
     )
 
-    fun drawText(text: StyledTextSupplier, color: Color, family: FontFamily, position: ElementOffset)
+    fun drawText(text: StyledTextSupplier, color: Color, family: FontFamily, position: GuiPoint)
 
     fun clear(color: Color)
 

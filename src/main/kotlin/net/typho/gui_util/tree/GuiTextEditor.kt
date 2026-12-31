@@ -1,10 +1,12 @@
 package net.typho.gui_util.tree
 
 import net.typho.gui_util.context.GuiContext
+import net.typho.gui_util.text.DelayedStyledTextStorage
 import net.typho.gui_util.text.FontFamily
 import net.typho.gui_util.text.FontStyles
 import net.typho.gui_util.text.HighlightTextDecoration
 import net.typho.gui_util.text.StyledTextSupplier
+import net.typho.gui_util.text.UnderlineTextDecoration
 import net.typho.gui_util.text.editor.StringTextEditorStorage
 import net.typho.gui_util.text.editor.TextEditorController
 import net.typho.rendering_util.glfw.GlfwCursors
@@ -63,78 +65,22 @@ open class GuiTextEditor(
 
     override fun draw(context: GuiContext) {
         val storage = controller.storage
-        val selections = controller.carets
-            .mapNotNull { caret ->
-                val start = caret.selectionIndex ?: return@mapNotNull null
-                minOf(start, caret.index)..maxOf(start, caret.index)
+        val text = DelayedStyledTextStorage(storage.text)
+
+        for (caret in controller.carets) {
+            val selectionIndex = caret.selectionIndex ?: continue
+            val range = minOf(selectionIndex, caret.index)..maxOf(selectionIndex, caret.index)
+            text.split(range).forEach {
+                it.enableDecoration(HighlightTextDecoration, root!!.theme.textSelectionColor)
             }
-            .sortedBy { it.first }
-            .fold(mutableListOf<IntRange>()) { ranges, range ->
-                val last = ranges.lastOrNull()
-
-                if (last != null && range.first <= last.last + 1) {
-                    ranges[ranges.lastIndex] = last.first..maxOf(last.last, range.last)
-                } else {
-                    ranges.add(range)
-                }
-
-                ranges
-            }
-
-        val self = bounds.size.atZero()
-        val iterator = storage.lines.parsingIterator()
-
-        while (iterator.hasNext()) {
-            val line = iterator.peek()
-
-            if (line.bounds.intersectsInclusive(self)) {
-                break
-            }
-
-            iterator.next()
         }
 
-        while (iterator.hasNext()) {
-            val line = iterator.next()
-
-            if (!line.bounds.intersectsInclusive(self)) {
-                break
-            }
-
-            val supplier = StyledTextSupplier { visitor ->
-                var index = line.range.first
-
-                for (selection in selections) {
-                    val start = maxOf(selection.first, line.range.first)
-                    val end = minOf(selection.last, line.range.last)
-
-                    if (start >= end) {
-                        continue
-                    }
-
-                    if (index < start) {
-                        visitor.accept(storage.text.subView(index..start))
-                    }
-
-                    visitor.enableDecoration(HighlightTextDecoration, root!!.theme.textSelectionColor)
-                    visitor.accept(storage.text.subView(start..end))
-                    visitor.disableDecoration(HighlightTextDecoration)
-
-                    index = end
-                }
-
-                if (index < line.range.last) {
-                    visitor.accept(storage.text.subView(index..line.range.last))
-                }
-            }
-
-            context.drawText(
-                supplier,
-                root!!.theme.textColor, // TODO
-                fontFamily,
-                Anchor.TOP_LEFT of line.bounds moves Anchor.TOP_LEFT // TODO
-            )
-        }
+        context.drawText(
+            text,
+            root!!.theme.textColor, // TODO
+            fontFamily,
+            GuiPoint.zero
+        )
 
         for (caret in controller.carets) {
             val line = storage.lines.getOrNull(storage.getLine(caret.index)) ?: StringTextEditorStorage.Line.EMPTY

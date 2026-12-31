@@ -15,7 +15,7 @@ open class StringTextEditorStorage(
     text: String
 ) : TextEditorStorage<StringTextEditorStorage.StringCaret> {
     protected var cachedLines: List<Line>? = null
-    var text = text
+    open var text = text
         protected set(value) {
             field = value
             cachedLines = null

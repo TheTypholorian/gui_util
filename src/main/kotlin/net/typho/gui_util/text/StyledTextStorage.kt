@@ -3,7 +3,7 @@ package net.typho.gui_util.text
 import net.typho.standard_util.gui.Color
 
 class StyledTextStorage : StyledTextVisitor, StyledTextSupplier {
-    data class Single(
+    data class Section(
         @JvmField
         var text: CharSequence,
         @JvmField
@@ -28,34 +28,29 @@ class StyledTextStorage : StyledTextVisitor, StyledTextSupplier {
     @JvmField
     val decorations = mutableMapOf<TextDecoration<*>, StyledTextVisitor.DecorationAndValue<*>>()
     @JvmField
-    val sections = mutableListOf<Single>()
+    val sections = mutableListOf<Section>()
 
-    override fun accept(text: CharSequence): StyledTextStorage {
-        sections.add(Single(text, style, color, decorations.toMutableMap()))
-        return this
+    override fun accept(text: CharSequence) {
+        sections.add(Section(text, style, color, decorations.toMutableMap()))
     }
 
-    override fun setStyle(value: String): StyledTextStorage {
+    override fun setStyle(value: String) {
         style = value
-        return this
     }
 
-    override fun setColor(value: Color?): StyledTextStorage {
+    override fun setColor(value: Color?) {
         color = value
-        return this
     }
 
     override fun <V> enableDecoration(
         type: TextDecoration<V>,
         value: V
-    ): StyledTextStorage {
+    ) {
         decorations[type] = StyledTextVisitor.DecorationAndValue(type, value)
-        return this
     }
 
-    override fun disableDecoration(type: TextDecoration<*>): StyledTextStorage {
+    override fun disableDecoration(type: TextDecoration<*>) {
         decorations.remove(type)
-        return this
     }
 
     override fun render(visitor: StyledTextVisitor) {
